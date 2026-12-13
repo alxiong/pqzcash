@@ -9253,11 +9253,7 @@ for _zk in (False, True):
                 measures=("transaction", "verify"),
                 estimated="tanuki",
                 label=f"2^{_padded_log} witness bits in 2^{HINOKI['rows_log']} rows, Pallas by fingerprint, estimated from Hinoki's measured rates and Kishu's counts, "
-                + (
-                    "using Hinoki's zero-knowledge masking"
-                    if _zk
-                    else "no zero knowledge"
-                ),
+                + ("using Hinoki's zero-knowledge masking" if _zk else "no zero knowledge"),
             )
         )
 FIELD[Family.TANUKI] = KISHU_ARITH[TANUKI_ROUTE]
