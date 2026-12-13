@@ -4220,13 +4220,17 @@ def ironwood_joinsplit_piop(route, hp=HashPolicy.BLAKE3):
 # specification's hash_to_field with XMD:BLAKE2b, as DiversifyHash^Orchard has it (the user,
 # 2026-12-13), with the first of its two elements taken: BLAKE2b-512 of the message, whose
 # first block is 128 zero bytes and so a constant state, then BLAKE2b-512 of that digest,
-# and a reduction of the 512 bits. The second element's compression is not needed. Its multiplications over Pallas's base field
-# are counted by hand from the specification's algorithm, with every multiplication by a
-# constant included, since an emulated one still needs a reduction: 20 for the two candidates
-# and g at each, 9 to choose the candidate and check that g there is a nonsquare, 2 for the
-# division, 8 for the isogeny's x-coordinate, and 11 for the four exceptional cases and the
-# constant that replaces them. It is an estimate until a gadget is written.
-HASH_TO_TWIST_MULTS = 50
+# and a reduction of the 512 bits. The second element's compression is not needed. Its
+# multiplications over Pallas's base field are counted by hand from the specification's
+# algorithm, with every multiplication by a constant included, since an emulated one still
+# needs a reduction:
+#   - 20 for the two candidates and g at each;
+#   - 9 to choose the candidate and check that g there is a nonsquare;
+#   - 2 for the division;
+#   - 8 for the isogeny's x-coordinate;
+#   - 3 for the one exceptional case, u = 0, and the constant that replaces it.
+# This is an estimate until a gadget is written.
+HASH_TO_TWIST_MULTS = 42
 HASH_TO_TWIST = {Op.BLAKE2B: 2, Op.REDUCTION: 1, Op.FIELD_MULT: HASH_TO_TWIST_MULTS}
 
 # The SproutToIronwood circuit: two Sprout notes in and two Ironwood notes out. An input is
@@ -4235,9 +4239,9 @@ HASH_TO_TWIST = {Op.BLAKE2B: 2, Op.REDUCTION: 1, Op.FIELD_MULT: HASH_TO_TWIST_MU
 # two, its message being 840 bits. Its path is in the Sprout pool's rehashed tree, charged as
 # the model's frozen tree without a hash of the leaf, which is the note commitment itself:
 # RECOVERY_TREE_HEIGHT levels for now (the user, 2026-12-13), though the Sprout tree's
-# commitments, not yet counted, might need fewer. The inputs share no key. An output is the IronwoodJoinSplit's, with
-# its rho by the hash to the twist. Balance is the IronwoodJoinSplit's, and the checks are a
-# dummy input's path and the outputs' points.
+# commitments, not yet counted, might need fewer. The inputs share no key. An output is the
+# IronwoodJoinSplit's, with its rho by the hash to the twist. Balance is the
+# IronwoodJoinSplit's, and the checks are a dummy input's path and the outputs' points.
 SPROUT_TO_IRONWOOD_INPUTS, SPROUT_TO_IRONWOOD_OUTPUTS = 2, 2
 SPROUT_TO_IRONWOOD_PARTS = {
     "input": (SPROUT_TO_IRONWOOD_INPUTS, {Op.SHA256: 4}),
@@ -4381,10 +4385,11 @@ def sapling_to_ironwood_piop(route, hp=HashPolicy.BLAKE3):
 # DiversifyHash^Orchard in a circuit: the group hash into Pallas of a diversifier. Its hash to
 # the field is three BLAKE2b compressions after the constant first block, for the digest and
 # the two elements, with their reductions. Each element is mapped to a point of iso-Pallas and
-# taken through the isogeny, and the two points are added. A map with its isogeny is taken to
-# be about the hash to the twist's multiplications, which has the same candidates and the
-# isogeny's x-coordinate, with a y-coordinate and its sign in place of the exceptional cases:
-# DIVERSIFY_HASH_MAP_MULTS, a count by hand. Two more are for the result's not being the
+# taken through the isogeny, and the two points are added. A map with its isogeny is taken
+# from the hash to the twist's multiplications, which has the same candidates and the
+# isogeny's x-coordinate: its 39 without the exceptional case, and 13 for a y-coordinate, its
+# passage through the isogeny, and its sign. That is DIVERSIFY_HASH_MAP_MULTS, a count by
+# hand. Two more are for the result's not being the
 # identity. No gadget for it has been written.
 DIVERSIFY_HASH_MAP_MULTS = 52
 DIVERSIFY_HASH = {
