@@ -4072,6 +4072,11 @@ def sprout_to_ironwood_cost(field, hp):
     return ops_units(SPROUT_TO_IRONWOOD, field, hp)
 
 
+def sprout_to_ironwood_piop(route, hp=HashPolicy.BLAKE3):
+    """The SproutToIronwood circuit's constraint counts in Kishu."""
+    return ops_kishu(SPROUT_TO_IRONWOOD, route, hp)[1]
+
+
 def path_piop(hp=HashPolicy.BLAKE3):
     return piop_sum(study_piop(hp, "node", times=PATH_HASHES))
 
@@ -5109,6 +5114,11 @@ APPLICATIONS["ironwood_joinsplit"] = {
 }
 PIOP_WORK["ironwood_joinsplit"] = by_statement(ironwood_joinsplit_piop)
 APPLICATION_MULTS["ironwood_joinsplit"] = True
+APPLICATIONS["sprout_to_ironwood"] = {
+    a: {hp: round(sprout_to_ironwood_cost(a, hp)) for hp in statement_policies(a)} for a in ARITHS
+}
+PIOP_WORK["sprout_to_ironwood"] = by_statement(sprout_to_ironwood_piop)
+APPLICATION_MULTS["sprout_to_ironwood"] = True
 # A Bonsai verifier alone, as specified and in its variants: its hashes are the scheme's
 # under every policy.
 for _app, _narrow in BONSAI_VARIANTS.items():
@@ -5154,6 +5164,8 @@ def sized_application(app, a, hp):
         )
     if app == "ironwood_joinsplit":
         return round(ironwood_joinsplit_cost(a, hp)), work(ironwood_joinsplit_piop(route, hp))
+    if app == "sprout_to_ironwood":
+        return round(sprout_to_ironwood_cost(a, hp)), work(sprout_to_ironwood_piop(route, hp))
     if app in MIGRATIONS:
         nodes = migration_nodes(*MIGRATIONS[app])
         return (
@@ -9587,6 +9599,7 @@ PAGE_APPLICATIONS = (
     ("recovery", 1),
     ("recovery", 4),
     ("ironwood_joinsplit", 1),
+    ("sprout_to_ironwood", 1),
     *((app, 1) for app in MIGRATIONS),
     ("qk", 1),
     *((f"leansphincs_{h.value}", 1) for h in LEANSPHINCS_VERIFY),
