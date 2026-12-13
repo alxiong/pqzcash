@@ -108,8 +108,10 @@ exponent lift, which then needs one tree for each column. Hinoki commits no quot
 Pallas itself, with three trees.
 
 [Kishu](kishu-arithmetization.md) has the same shape as Hinoki in outline: a witness of small
-digits, and constraints over them. The differences are in what is native. Kishu's commitment and
-its constraints share a field of 64 bits, so it needs no lift. But its digits' ranges are proved by
-a sum-check, its constraints have degree two, and Pallas arithmetic is emulated in limbs. Hinoki's
+digits, and constraints over them. The differences are in what is native. Kishu's commitment and its
+constraints share a field of 64 bits, so it needs no lift. But its digits' ranges are proved by a
+sum-check, its constraints have degree two, and Pallas arithmetic is not native to it. It checks a
+Pallas multiplication by one of two routes: coefficient by coefficient over limbs, or as one integer
+relation tested against random primes, with a quotient that a step's multiplications share. Hinoki's
 constraints are native to Pallas at the circuit's own degree and its ranges are free, and it pays
 for the lift between the field of its constraints and the field of its commitment.
