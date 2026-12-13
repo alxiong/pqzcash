@@ -14,3 +14,8 @@
 \Ftwo:{\mathbb{F}_2}
 \Z:{\mathbb{Z}}
 \Zq:{\mathbb{Z}_q}
+
+# Layout
+# Rows of an array are spaced further apart, so that stacked subscripts and superscripts in
+# adjacent rows of a statement do not touch.
+\arraystretch:1.3
