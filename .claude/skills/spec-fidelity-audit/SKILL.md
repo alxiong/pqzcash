@@ -146,8 +146,7 @@ with a one-clause fix. Then a coverage map, per claim: proof / test / both
 / neither. A proof counts only if its property has meaning beyond the
 definition (Definition seam); a test only if its oracle is independent of
 the code and it actually runs (not ignored, no persisted failures left
-unreplayed);
-proof-only on a cheaply testable claim is a smell, neither is a gap. Close
-with the positive labels and the claims not checked, so the audited surface
-is exact. Keep "wrong" and "incomplete" visibly separate; asked whether the
-spec is wrong, answer with tag counts.
+unreplayed); proof-only on a cheaply testable claim is a smell, neither is
+a gap. Close with the positive labels and the claims not checked, so the
+audited surface is exact. Keep "wrong" and "incomplete" visibly separate;
+asked whether the spec is wrong, answer with tag counts.
