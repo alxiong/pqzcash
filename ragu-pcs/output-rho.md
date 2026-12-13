@@ -22,11 +22,14 @@ $g_{\mathsf{iso}}(x) = x^3 + a_{\mathsf{iso}} \cdot x + b_{\mathsf{iso}}$ is the
 iso-Pallas's equation, and $Z_{\mathsf{iso}} = -13$ is the nonsquare of the simplified SWU map.
 
 1. Let $u = \mathsf{H^{twist}}(\mathsf{pool^{old}}, \mathsf{nf}^{\mathsf{old}})$, a hash to
-   $\mathbb{F}_{q_{\mathbb{P}}}$. It is the hash to the field of the specification's group hash
-   into Pallas, which $\mathsf{DiversifyHash^{Orchard}}$ uses:
-   $\mathsf{hash\_to\_field}_{\mathsf{XMD:BLAKE2b}}$, of which $u$ is the first of the two
-   elements. Its message is the nullifier, as 32 bytes, so a Sapling or Sprout nullifier is
-   hashed whole. Its domain separation tag holds the pool, and is not yet chosen.
+   $\mathbb{F}_{q_{\mathbb{P}}}$. It is the hash to the field of the specification's group hash into
+   Pallas, which $\mathsf{DiversifyHash^{Orchard}}$ uses:
+   $\mathsf{hash\_to\_field}_{\mathsf{XMD:BLAKE2b}}$, of which $u$ is the first of the two elements.
+   Its message is $\mathsf{poolid} \,||\, \mathsf{nf}^{\mathsf{old}}$, where $\mathsf{poolid}$ is
+   the US-ASCII string $\texttt{“Sprout”}$, $\texttt{“Sapling”}$, or $\texttt{“Orchard”}$ padded to
+   8 bytes with zero bytes, and the nullifier is 32 bytes, so a Sapling or Sprout nullifier is
+   hashed whole. The three statements share one domain separator for this use of the hash, which is
+   not yet chosen.
 2. Compute the simplified SWU map's two candidates on iso-Pallas, as the specification's
    $\mathsf{map\_to\_curve\_simple\_swu}$ does: $x_1$, and
    $x_2 = Z_{\mathsf{iso}} \cdot u^2 \cdot x_1$.
@@ -138,7 +141,7 @@ candidates and the isogeny's x-coordinate.
 
 ## What is not settled
 
-- **The domain separation tag** of the hash to the field, for each pool.
+- **The domain separator** of the hash to the field, which the three statements share.
 - **The constant** $\text{ρ}^{\mathsf{exc}}$ for the exceptional cases.
 - **The gadget.** The simplified SWU map's candidates and the isogeny are also what
   $\mathsf{DiversifyHash^{Orchard}}$ needs in a circuit, with the other candidate taken. One gadget
