@@ -166,9 +166,66 @@ auxiliary input on it.
 - **The nullifier** is the Sapling pool's own, in the pool's own nullifier set, so that a note spent
   before the pool was closed to note creation cannot be recovered as well. It takes the note's
   position in the Sapling tree, which the rehashed tree keeps.
-- **Not checked**: the authentication tag, and the memo. The statement's checks are meant to be a
-  subset of what recipients' wallets checked. A check stricter than theirs would let a sender,
-  before the pool was closed to note creation, pay with a note that recovery rejects.
+- **Not checked**: the authentication tag, the memo, and the ephemeral key's derivation. The
+  statement's checks are meant to be a subset of what recipients' wallets checked. A check stricter
+  than theirs would let a sender, before the pool was closed to note creation, pay with a note that
+  the statement rejects.
+- **The ephemeral key's equation.** Under ZIP 212 a note with lead byte $\mathtt{0x02}$ has
+  $\mathsf{esk} = \mathsf{ToScalar^{Sapling}}(\mathsf{PRF^{expand}_{rseed}}([\mathtt{0x05}]))$ and
+  $\mathsf{epk} = [\mathsf{esk}]\, \mathsf{g_d}$, and a recipient checks it. The statement does
+  not. Here the equation would bind nothing: the ephemeral key is in the leaf, a candidate
+  $\mathsf{ivk}$ gives one plaintext, and the plaintext's diversifier gives $\mathsf{g_d}$. So
+  every value in the equation is already determined. It is also not available for every note: a
+  note from before Canopy has no derived $\mathsf{esk}$, which is why this statement has to pin
+  $\mathsf{g_d}$ by $\mathsf{DiversifyHash}$. In
+  [OrchardToIronwood](statement-orchard-recovery.md#pinning-the-diversified-base) every note has a
+  derived $\mathsf{esk}$, and there the same equation is a second way to pin $\mathsf{g_d}$.
+
+## Notes that a receiver would reject
+
+The statement accepts some notes that an honest receiver's wallet would reject on decrypting them,
+by § 4.20.2 of the protocol specification. They are notes whose commitment the statement can open
+from the leaf's bytes, and which fail a check that the statement does not make:
+
+- a ciphertext whose authentication tag does not verify;
+- a note with lead byte $\mathtt{0x02}$ whose ephemeral key was not derived from its
+  $\mathsf{rseed}$;
+- a note whose lead byte is not the one allowed at its height, if the statement allows both
+  everywhere;
+- a note from before Canopy whose $\mathsf{rcm}$ is not below $r_{\mathbb{J}}$, if the statement
+  takes it modulo $r_{\mathbb{J}}$.
+
+Accepting them is not meant to weaken the statement. The argument below is a sketch, as the
+[argument for the statement](toironwood-security.md) is.
+
+**Balance.** A note's commitment was made by an Output statement that also committed its value, so
+the value that the commitment opens to was taken from the sender. While notes could be added,
+nobody could open a Pedersen commitment in two ways, so the opening that the sender knew is the
+only one that any ciphertext made then can decrypt to. After that the leaf's bytes are fixed, and
+another opening needs a candidate key whose one plaintext happens to open the commitment. None of
+this uses a check that a receiver makes and the statement does not. So a note that the statement
+accepts is spent for the value that was committed, whether a receiver would have accepted it or
+not. It is spent once: the opening fixes $\mathsf{pk_d}$ and $\mathsf{g_d}$ and so $\mathsf{ivk}$,
+which fixes $\mathsf{ak}$ and $\mathsf{nk}$ by the collision resistance of $\mathsf{CRH^{ivk}}$,
+and the nullifier is a function of $\mathsf{nk}$, the commitment, and the position.
+
+**Spend authority.** The statement requires $\mathsf{ask}$ and $\mathsf{nsk}$ derived by hashing
+from a parent's key, for the $\mathsf{ivk}$ of the address in the commitment. That is the same for
+a note that a receiver would reject. Its sender knows the note and not the recipient's keys, and
+cannot spend it. Only the holder of the address's spending key can.
+
+**Spendability.** Faerie Gold needs two notes that a receiver accepted, and a note that the
+receiver rejected is not one of them. A roadblock needs the adversary's note to have the nullifier
+of a receiver's valid note. A Sapling nullifier is a BLAKE2s hash of $\mathsf{nk}$ and of a point
+made from the commitment and the position. Two leaves have two positions, and their points differ
+unless their commitments are related by a known multiple of the mixing hash's base, which a note's
+maker could not arrange while discrete logarithms were hard. So a rejected note in another leaf
+has another nullifier, and the same leaf under another key is a second opening, which is Balance's
+case above.
+
+What does change is that a recipient can spend a note that their wallet never counted. The value
+is theirs: it was committed to their address. The pool's balance is unaffected, since the value
+was in the pool from the time the note was made.
 
 ## What is not settled
 

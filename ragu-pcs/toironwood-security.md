@@ -89,6 +89,9 @@ from its ciphertext, which is in the leaf with the commitment.
   another value needed that note to open the same commitment, which needed a discrete logarithm
   when the note was made.
 - **Key binding.** One ZIP 32 step from the parent's key, by hashing.
+- **Notes that a receiver would reject.** The statement accepts some, and its
+  [page](statement-sapling-recovery.md#notes-that-a-receiver-would-reject) argues that this
+  breaks none of Balance, spend authority, and Spendability.
 - **Nullifiers.** A Sapling nullifier is a BLAKE2s hash of the nullifier key and of a point made
   from the commitment and the note's position. The position is fixed by the leaf, and the
   commitment by the tree, so distinct leaves give distinct inputs.

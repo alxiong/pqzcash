@@ -136,9 +136,19 @@ $$
 $$
 
 That is a variable-base multiplication and a BLAKE2b compression, and it pins the base as well,
-as a function of $\text{ρ}$. Computing the
-shared secret as $[\mathsf{esk}]\, \mathsf{pk_d}$ without this check does not work: the shared
-secret becomes free.
+as a function of $\text{ρ}$. It is available here because every Orchard note is under ZIP 212
+and so has a derived $\mathsf{esk}$. The
+[SaplingToIronwood statement](statement-sapling-recovery.md#why-each-condition-is-there) has no
+such choice: a Sapling note from before Canopy has no derived $\mathsf{esk}$, so that
+statement pins the base by the diversifier.
+
+With the base pinned by the diversifier, as it is taken to be, this equation binds nothing more: the
+ephemeral key is in the leaf, and the diversifier gives the base. So the statement does not check
+it, though a recipient's wallet does. A note that fails it alone is accepted, as the
+SaplingToIronwood statement's page discusses for [notes that a receiver would
+reject](statement-sapling-recovery.md#notes-that-a-receiver-would-reject). Computing the shared
+secret as $[\mathsf{esk}]\, \mathsf{pk_d}$ without this check does not work: the shared secret
+becomes free.
 
 ## What is not settled
 
