@@ -21,18 +21,64 @@ repeated. [What is not argued](#what-is-not-argued) lists the gaps.
 
 ## What has to hold
 
+Three properties, each stated here informally.
+
 - **Balance.** A spend takes out the value that was committed when the note was made, once. That
   needs a note's commitment to bind its value for the spender (*note binding*), the spender's keys
   to fix the nullifier (*key binding*), and a nullifier to be a function of the note.
-- **Spendability.** A valid note that a recipient holds can be spent. Two attacks are to be ruled
-  out. In *Faerie Gold*, a recipient is paid two valid notes that have one nullifier. In a
-  *roadblock*, the adversary spends a note of its own, valid or not, that has the nullifier of a
-  recipient's valid note in the same pool.
+- **Spend authority.** Only a holder of the spending key for a note's address can spend the note.
+- **Spendability.** A valid note that a recipient holds can be spent by that recipient.
 
 A note is called *valid* for a pool here if it passes the checks that a recipient makes on
 decrypting it, in § 4.20.2 of the protocol specification [\[Zcash\]](#ref-zcash). An attack on
 Spendability has to end with a valid note that cannot be spent. The notes it uses on the way need
 not be valid.
+
+### What this page does not establish about them
+
+**None of the three is defined rigorously.** Each is a sentence, not a game with an adversary whose
+powers are stated and a condition for its winning. The arguments below are sketches against
+properties that are only sketched.
+
+**Spendability is argued against two attacks only.** In *Faerie Gold*, a recipient is paid two
+valid notes that have one nullifier. In a *roadblock*, the adversary spends a note of its own,
+valid or not, that has the nullifier of a recipient's valid note in the same pool. Those are the
+attacks that this page rules out. They are the known attacks on a nullifier, and they are not all
+the ways in which a valid note could fail to be spendable. Among the others:
+
+- someone else spends the note first, which is theft;
+- the statement rejects a note that the recipient's wallet accepted, by a check that the wallet did
+  not make, or by an exceptional case of a hash or of a curve operation;
+- the note's leaf cannot be opened in the rehashed tree, or the bytes that the leaf holds are not
+  the ones that the statement needs;
+- the recipient's keys were not derived as the statement requires, which for SaplingToIronwood is
+  by ZIP 32;
+- the pool's value has been taken by notes that were never paid for, so that a turnstile refuses
+  the spend, which is a failure of Balance first.
+
+**Spend authority does not follow from the other two as they are argued here.** Balance, as
+argued, says that a note is spent for its committed value and once, and not by whom. Theft does
+leave the owner's note unspendable, so a full Spendability property would cover it, but the
+Spendability argument here is about nullifiers and does not. The pieces that an argument for spend
+authority would use are under [each statement](#each-statement) as key binding: that the spending
+keys are derived by hashing, so that neither a discrete logarithm nor a viewing key gives them. They
+are not assembled into an argument for the property.
+
+### What more is needed
+
+1. A definition of each property as a game against a discrete-logarithm-breaking adversary: what it
+   may do before a pool is closed and after, which keys of an honest party it holds, and what counts
+   as its winning.
+2. For Spendability, a definition that covers every way in which a valid note of an honest recipient
+   could be refused, and not only a shared nullifier. That includes the completeness of each
+   statement on the notes that a wallet accepts, which the [SaplingToIronwood statement's
+   page](statement-sapling-recovery.md#notes-that-a-receiver-would-reject) discusses from the other
+   side.
+3. An argument for spend authority by itself, including against an adversary that holds an honest
+   party's incoming or full viewing key.
+4. A statement of which of the three implies which, so that the arguments do not lean on an
+   implication that has not been shown.
+5. Then the proofs, with bounds, and their lift to a quantum adversary.
 
 ## What ZIP 2005 has already
 
@@ -155,6 +201,8 @@ same pool.
 
 ## What is not argued
 
+- **The properties themselves**, and spend authority and most of Spendability, as
+  [What more is needed](#what-more-is-needed) lists.
 - **A proof.** Each step above is to be written as a reduction with a bound, in the form of ZIP
   2005's theorems, and lifted to a quantum adversary as ZIP 2005
   [lifts its own](https://zips.z.cash/zip-2005#qromliftofthesecurityarguments).
