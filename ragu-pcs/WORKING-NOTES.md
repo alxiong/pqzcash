@@ -9222,3 +9222,43 @@ derivations alone is dropped; a proof; the term for nullifiers that Action circu
 
 **Next** (the user): the recovery circuits for Orchard, Sapling, and Sprout, as records of
 operations in the model. The gadgets now include the simplified SWU map with its isogeny.
+
+## 2026-12-13: the three ToIronwood circuits in the model
+
+Branch `recovery-statements`, draft zcash/pqzcash#55. The commits of this entry are local until the
+user pushes.
+
+**The three circuits are records of operations**, each an application of the frontier page with an
+estimate in Tanuki, and each statement's page has its count by part. In Kishu's digits by the
+fingerprint route, at the 170-bit and the 147-bit floor: SproutToIronwood 1.73 and 1.05 million;
+SaplingToIronwood 3.59 and 2.83 million; OrchardToIronwood, in its form with the ciphertext, 3.38
+and 2.61 million. The IronwoodJoinSplit is 4.04 and 2.25 million, so Sapling's and Orchard's are
+larger than it at the lower floor and smaller at the higher, where its two live paths cost more.
+
+**New operations**: a SHA-256 compression; a BLAKE2s compression; a ChaCha20 block, counted from
+BLAKE2s's; Jubjub's arithmetic; a path from a leaf that is not hashed; and a leaf that holds a
+ciphertext, as a message of the tree's hash (three compressions of BLAKE3, two of BLAKE2b-384).
+
+**The hash to the twist's hash to the field** is the group hash's (the user), with the first of its
+two elements taken: two BLAKE2b compressions and a reduction. Its message is the pool's name padded
+to 8 bytes and the nullifier, its domain separator is “z.cash:ZIP-XXXX-rho”, and its fallback's
+input is the pool's 8 bytes alone (the user).
+
+**What a product's factors may be** (the user asked for the gaps to be fixed, for both curves). On
+the limb route the factors together may be scaled by up to 4: two sums fit, and a multiple by
+Jubjub's constant $d$ does not, so it is reduced first, at one multiplication more for an addition
+or a doubling, which is high. On the fingerprint route a constant lengthens the tested integer and
+leaves the primes as they are. The Pallas formulas need nothing more on either route. The model
+asserts each of these.
+
+**SaplingToIronwood accepts some notes that a receiver rejects** (the tag, the ephemeral key's
+derivation). Its page argues that this breaks none of Balance, spend authority, and Spendability.
+
+**By hand, with no gadget**: the hash to the twist's 50 multiplications; DiversifyHash's 52 for each
+map; the ChaCha20 block.
+
+**Open**: the Sprout tree's depth, taken as 27 (the user will get the number of commitments; a
+zebra node does not report it); a point's encoding beyond its coordinate's bits; the limb route's
+linear reduction, charged as a multiplication; a multiplication over Jubjub's base field in the
+Pasta-native arithmetization; Hinoki has no estimate for these circuits; OrchardToIronwood's form by
+the derivations alone is not counted.
