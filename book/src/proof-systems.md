@@ -51,8 +51,8 @@ is <!--fig:split_response_mb-->7.8 Mbytes<!--/fig--> and the opening
 takes <!--fig:split_opening_s-->0.234<!--/fig--> s at the 147-bit floor. Even a helper that takes no
 time then needs more than <!--fig:split_threshold_mbit-->260<!--/fig--> Mbit/s. At the 170-bit floor
 the figures
-are <!--fig:split_level3_response_mb-->14 Mbytes<!--/fig-->, <!--fig:split_level3_opening_s-->0.275<!--/fig--> s,
-and <!--fig:split_level3_threshold_mbit-->410<!--/fig--> Mbit/s.
+are <!--fig:split_level3_response_mb-->12 Mbytes<!--/fig-->, <!--fig:split_level3_opening_s-->0.263<!--/fig--> s,
+and <!--fig:split_level3_threshold_mbit-->380<!--/fig--> Mbit/s.
 
 A [hardware wallet](../../ragu-pcs/hardware-wallets.md) is the other case of a handoff. Its link to
 its host is slow, and it hands over a masked response all the same: the response of its one small

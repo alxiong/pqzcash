@@ -160,11 +160,13 @@ A scheme at this floor differs from its 147-bit form in four ways:
   transcript is hashed by BLAKE2b as specified: the [chain of keyed
   calls](pareto-template.html#hashes-in-circuits) is BLAKE3's arrangement alone.
 
-In an application, the hashes that this study chooses are this floor's hash: the rehashed commitment
-tree and its static cap, everything in Zoodles, the migrations' trees, and the hash that stands in
-for Tachyon's Poseidon. A digest is then 48 bytes. The hashes that a statement inherits are
-unchanged: ZIP 2005's key hash, Ironwood's BLAKE2b calls and Sinsemilla, a hardware wallet's
-statement, and a signature scheme's own hash.
+In an application, the hashes that this study chooses are this floor's hash: everything in Zoodles,
+its trees in a migration among them, and the hash that stands in for Tachyon's Poseidon. A digest is
+then 48 bytes. The rehashed commitment trees of the existing pools are an exception. Their hash is
+BLAKE3 at every floor, since a longer digest would protect nothing that their leaves can use, as
+[their page](commitment-tree-hash.md) explains. The hashes that a statement inherits are unchanged:
+ZIP 2005's key hash, Ironwood's BLAKE2b calls and Sinsemilla, a hardware wallet's statement, and a
+signature scheme's own hash.
 
 The frontier page's [choice of hashes](pareto-template.html#hashes-in-circuits) gives two other
 readings of this floor, for comparison with that one. With the box "SHA3-384 as 192-bit hash"
