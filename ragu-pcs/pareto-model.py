@@ -7507,8 +7507,15 @@ HINOKI_APP_TITLES = {
 #     slot is one variable where Kishu recomposes a value from its digits, so Tanuki's linear
 #     forms have fewer coefficients and this is an upper estimate.
 TANUKI_OPENING_DIGITS = 2
-# The applications priced: those that Hinoki's estimates cover, each from Kishu's counts for it.
-TANUKI_APPS = tuple(HINOKI_APP_TITLES)
+# The applications priced: those that Hinoki's estimates cover, and the SproutToIronwood
+# circuit, each from Kishu's counts for it. Tanuki's price needs nothing of an application
+# but those counts, so a circuit with no estimate in Hinoki can have one here.
+TANUKI_APP_TITLES = {
+    **{app: HINOKI_APP_TITLES[app] for app in ("ironwood_joinsplit", "recovery")},
+    "sprout_to_ironwood": "A SproutToIronwood",
+    **HINOKI_APP_TITLES,
+}
+TANUKI_APPS = tuple(TANUKI_APP_TITLES)
 
 # The route that Tanuki's configurations take for a Pallas multiplication: the limb route nearly
 # doubles the bits, and every cost but the grinding follows the bits.
@@ -12976,7 +12983,7 @@ def define_figures():
             kb(e["proof_bytes"]),
         ]
         tanuki_rows.append(
-            f"<tr><td>{HINOKI_APP_TITLES[app]}</td><td>{tanuki_names[route] if APPLICATION_MULTS[app] else 'none in it'}</td>"
+            f"<tr><td>{TANUKI_APP_TITLES[app]}</td><td>{tanuki_names[route] if APPLICATION_MULTS[app] else 'none in it'}</td>"
             + "".join(map(tanuki_cell, cells))
             + "</tr>"
         )
