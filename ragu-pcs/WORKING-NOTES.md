@@ -9262,3 +9262,52 @@ zebra node does not report it); a point's encoding beyond its coordinate's bits;
 linear reduction, charged as a multiplication; a multiplication over Jubjub's base field in the
 Pasta-native arithmetization; Hinoki has no estimate for these circuits; OrchardToIronwood's form by
 the derivations alone is not counted.
+
+## 2026-12-13, later: the trees' hash, the hash to the twist's cases, and the first proof
+
+Branch `recovery-statements`, draft zcash/pqzcash#55, rebased onto the main that has #56 and #57 and
+pushed. Its description is up to date. A second branch, `toironwood-proofs`, is the placeholder
+section for formal verification (zcash/pqzcash#58, not merged) with this branch merged in; the
+proofs are to be written on it. It is local.
+
+**BLAKE3 for the rehashed trees at every security level** (the user), Ironwood's among them. The
+model prices a circuit's paths, its cap, and a leaf with a ciphertext at BLAKE3 under every policy
+but the arithmetic hash's (`tree_policy`), so a statement's circuit no longer depends on the level
+and the statements' tables have one column. The transcript's hash is still the level's. The two
+arguments, which the tree's page keeps apart:
+
+- A closed pool's tree: nobody chooses a leaf, so an attack is a second preimage, and addressing
+  every hash keeps the number of targets from multiplying across positions.
+- Ironwood's tree, which grows: an attack can be a collision, at about 128 bits. A collision between
+  two note commitments gives the same counterfeit note at about $2^{127}$, with no discrete
+  logarithm, and the statements cannot make a commitment longer.
+
+A search found the addressing technique analysed exactly for trees made honestly (XMSS-T, SPHINCS+
+and its machine-checked proof), and no exact analysis of a tree keyed by position that grows with
+chosen leaves. The generic quantum collision bound is lower for both the tree and the commitments.
+
+**The hash to the twist's exceptional cases, corrected.** The page had four. For Pallas's constants
+only $u = 0$ is one. The map's special branch at another $u$ would need 13 to be a square; a root of
+$g$, or $Y(x) = 0$, would be a point of order 2; the twist's candidate could be the abscissa of the
+isogeny's kernel, which the page had missed and which no $u$ gives; and the result is never 0.
+Three of these are facts about particular constants, checked numerically by
+`scripts/hash-to-twist-check.py`, which the book's build runs, and not yet proved. The hand count is
+42 multiplications.
+
+**OrchardToIronwood's page** has the one statement, with the ciphertext, as SaplingToIronwood's
+does (the user). The derivations alone are a section on an alternative not taken.
+
+**Sprout without rehashing** (the user asked): its own tree, 29 levels of SHA-256 with the cap that
+the model's rule gives it, is 227,640 digits a path against the rehashed 158,993, and the circuit is
+13% larger. A cap's cost is mostly constraint terms, which a count of digits does not show.
+
+**Formal verification.** The order agreed (the user): the hash to the twist is off the curve; no
+injection from Pallas's abscissas to its twist's; the Edwards addition's six products; the limb
+route's room; the security arguments. General facts about curves go in CompElliptic, and this
+protocol's constructions here. The first general theorem is proved on a branch of CompElliptic,
+`sswu-twist`, and not committed: the candidate that the simplified SWU map does not take is off the
+curve, outside the special branch and where $g$ has no root. Next is the 3-isogeny's identity for an
+abscissa off the curve, which has to allow for the kernel's abscissa.
+
+**Open**: the three facts about constants, as proofs; the Sprout tree's depth; the items of the
+entry above.
