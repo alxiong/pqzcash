@@ -13,7 +13,7 @@ $B$.
 | Stage | What the verifier carries forward |
 | --- | --- |
 | Commit | A Merkle root and two binding evaluations of the packed message. |
-| Check the circuit | A masked Pallas claim, bounded bridge sums, and the terminal claim of the fp64 bit sum-check. |
+| Check the circuit | A masked Pallas claim, bounded bridge sums, and the terminal claim of the fp64 bit sum-check. |
 | Bridge fields | GKR reduces the integer folds, prime fingerprints, and fp64 recomposition to a binary claim on witness and pad bits. |
 | Switch to packed words | The binary hash claim joins the GKR claim. A binary sum-check and ring switching give $\sum_i q_i M_i = t$ over $B$. |
 | Authenticate | BEEP checks the packed claim against the witness root. |

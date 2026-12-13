@@ -14,5 +14,5 @@ Benchmarks on an M3 Pro, single-threaded:
 
 | Circuit | Pallas backend | Synthesis | Prove (with zero knowledge) | Synthesis + prove | Decode + verify | Proof bytes | Peak memory footprint |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Recovery JoinSplit | Portable | 16.3 ms | 0.335 s | 0.351 s | 87 ms | 62,894 | 191 MiB |
-| Recovery JoinSplit | ARM64 assembly | 13.8 ms | 0.330 s | 0.343 s | 86 ms | 63,054 | 241 MiB |
+| Recovery JoinSplit | Portable | 16.3 ms | 0.335 s | 0.351 s | 87 ms | 62,894 | 191 MiB |
+| Recovery JoinSplit | ARM64 assembly | 13.8 ms | 0.330 s | 0.343 s | 86 ms | 63,054 | 241 MiB |

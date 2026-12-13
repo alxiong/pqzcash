@@ -9,7 +9,7 @@ $$
 \begin{cases} 1 - x_k & \text{if } a_k = 0 \\ x_k & \text{if } a_k = 1 \end{cases}.
 $$
 
-The prover packs each group of 128 bits into one element of $B$. With $\beta_j$ the binary basis
+The prover packs each group of 128 bits into one element of $B$. With $\beta_j$ the binary basis
 element at bit position $j$, the packed word is $M_i = \sum_{j=0}^{127} b_{128i+j}\, \beta_j$. The
 prover adds its committed pads and masks the message before encoding.
 

@@ -5,9 +5,9 @@ witness, and salt their Merkle leaves. Salting randomizes the leaf hashes separa
 transcript masks. Longfellow pads the Ligero rows and proves constraints on the padded transcript
 ([Longfellow §4](https://datatracker.ietf.org/doc/html/draft-irtf-cfrg-longfellow-00#section-4),
 [§5](https://datatracker.ietf.org/doc/html/draft-irtf-cfrg-longfellow-00#section-5),
-[§6.5](https://datatracker.ietf.org/doc/html/draft-irtf-cfrg-longfellow-00#section-6.5)). Hinoki uses
-committed multiplication triples for masked products and batches the resulting checks into the BitZ
-and BEEP opening. A sacrificed triple checks each one, alone or in a batch.
+[§6.5](https://datatracker.ietf.org/doc/html/draft-irtf-cfrg-longfellow-00#section-6.5)). Hinoki
+uses committed multiplication triples for masked products and batches the resulting checks into the
+BitZ and BEEP opening. A sacrificed triple checks each one, alone or in a batch.
 
 Recovery masks the Pallas and fp64 sum-check messages and uses committed bit pads for bridge sums,
 row folds, and quotients. The binary gates, GKR, and ring-switch stages carry their own pad

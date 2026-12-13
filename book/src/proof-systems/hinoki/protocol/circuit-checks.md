@@ -12,12 +12,13 @@ Pallas bit sum-check projects the slot weights to the bit positions. It reduces
 $\sum_a K(a)\, b_a$ to the endpoint $K(r)\, v$ with $v = \mathrm{W}_p(r)$, and the prover never
 sends $v$.
 
-## Masked fp64 bit sum-check
+## Masked fp64 bit sum-check
 
 Recovery runs the bit sum-check in $\mathbb{F}_{q^2}$. To relate it to the Pallas claim, the prover
 represents each Pallas slot weight $w_i$ and the value $x_i$ in that slot by their 20-bit digits.
-Write $D_b = 2^{20}$ and let $w_{i,h}$ and $x_{i,l}$ denote the digits. The coefficient at each power
-of $D_b$ is a bounded integer sum. Key generation caps each sum at 63 bits, below the fp64 modulus.
+Write $D_b = 2^{20}$ and let $w_{i,h}$ and $x_{i,l}$ denote the digits. The coefficient at each
+power of $D_b$ is a bounded integer sum. Key generation caps each sum at 63 bits, below the fp64
+modulus.
 
 $$
 S_k = \sum_i \sum_{h+l=k} w_{i,h}\, x_{i,l}, \qquad

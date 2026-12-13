@@ -10,9 +10,9 @@ $\prod_{k=0}^{16} (1 - r_{\mathrm{row},k})$ in every column.
 
 The native opening lifts each Pallas row weight $a_i$ to its canonical integer and splits it into
 three digits in radix $D = 2^{86}$. For each column $j$ and digit position $k$, the fold is
-$s_{j,k} = \sum_i d_{i,k}\, b_{i,j}$. With $2^{17}$ rows and 32 columns there are 96 sums, each below
-$2^{103}$. The verifier receives these sums XORed with committed pads and checks their recomposition
-in Pallas with auxiliary products.
+$s_{j,k} = \sum_i d_{i,k}\, b_{i,j}$. With $2^{17}$ rows and 32 columns there are 96 sums, each
+below $2^{103}$. The verifier receives these sums XORed with committed pads and checks their
+recomposition in Pallas with auxiliary products.
 
 $$
 v = \sum_j c_j \big(s_{j,0} + D\, s_{j,1} + D^2 s_{j,2}\big).
@@ -40,6 +40,6 @@ g^{s_{j,k}} = \prod_i \big(1 + (g^{d_{i,k}} - 1)\, b_{i,j}\big).
 $$
 
 The bounds keep the integer exponent below the group order. Recovery uses committed pad factors for
-the masked row sums and auxiliary product trees for the bridge congruences. GKR batches the roots and
-uses sum-check to move from parent products to child evaluations. The leaf factors are affine in
+the masked row sums and auxiliary product trees for the bridge congruences. GKR batches the roots
+and uses sum-check to move from parent products to child evaluations. The leaf factors are affine in
 bits, so the endpoint is a binary weighted sum over witness and pad bits.
