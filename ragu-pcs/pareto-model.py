@@ -2563,6 +2563,7 @@ class Op(enum.Enum):
 
     BLAKE2B = "a BLAKE2b compression"
     BLAKE3 = "a BLAKE3 compression, outside a Merkle path"
+    SHA256 = "a SHA-256 compression"
     CHUNK = "a Sinsemilla chunk, with its exception-excluding addition"
     FIXED_BASE = "a full-width fixed-base multiplication"
     VARIABLE_BASE = "a full-width variable-base multiplication"
@@ -3708,24 +3709,28 @@ OP_UNITS = {
     CostUnit.PASTA: {
         Op.BLAKE2B: ESTIMATE_BLAKE2B_GATES,
         Op.BLAKE3: ESTIMATE_BLAKE3_GATES,
+        Op.SHA256: SHA256_GATES,
         Op.CHUNK: ESTIMATE_CHUNK_GATES,
         Op.REDUCTION: RECOVERY_REDUCTIONS_DIGITS / RECOVERY[Op.REDUCTION],
     },
     CostUnit.FIELD64: {
         Op.BLAKE2B: 52_000,
         Op.BLAKE3: ESTIMATE_BLAKE3_GATES,
+        Op.SHA256: SHA256_GATES,
         Op.CHUNK: ESTIMATE_CHUNK_GATES,
         Op.REDUCTION: 6_000 / RECOVERY[Op.REDUCTION],
     },
     CostUnit.BOOLEAN: {
         Op.BLAKE2B: BLAKE2B_ANDS,
         Op.BLAKE3: BLAKE3_ANDS,
+        Op.SHA256: SHA256_ANDS,
         Op.CHUNK: 162_000 / 160,
         Op.REDUCTION: RECOVERY_REDUCTIONS_DIGITS / RECOVERY[Op.REDUCTION],
     },
     CostUnit.BITS_KISHU: {
         Op.BLAKE2B: BLAKE2B_BITS_KISHU,
         Op.BLAKE3: BLAKE3_BITS,
+        Op.SHA256: SHA256_BITS,
         Op.CHUNK: SINSEMILLA_CHUNK_DIGITS_KISHU,
         Op.REDUCTION: RECOVERY_REDUCTIONS_DIGITS / RECOVERY[Op.REDUCTION],
     },
@@ -3734,6 +3739,7 @@ OP_UNITS[CostUnit.FIELD128] = OP_UNITS[CostUnit.PASTA]
 OP_PIOPS = {
     Op.BLAKE2B: (1, BLAKE2B_PIOP),
     Op.BLAKE3: (1, BLAKE3_PIOP),
+    Op.SHA256: (1, SHA256_PIOP),
     Op.CHUNK: (1, SINSEMILLA_CHUNK_PIOP),
     Op.REDUCTION: (1 / RECOVERY[Op.REDUCTION], REDUCTIONS_PIOP),
 }
@@ -3936,6 +3942,7 @@ IRONWOOD_JOINSPLIT_PART_NOTES = {
 }
 OP_NOUNS = {  # an operation in a table's cell: one of it, and several
     Op.BLAKE2B: ("BLAKE2b compression", "BLAKE2b compressions"),
+    Op.SHA256: ("SHA-256 compression", "SHA-256 compressions"),
     Op.CHUNK: ("Sinsemilla chunk", "Sinsemilla chunks"),
     Op.FIXED_BASE: ("fixed-base multiplication", "fixed-base multiplications"),
     Op.VARIABLE_BASE: ("variable-base multiplication", "variable-base multiplications"),
@@ -3996,6 +4003,61 @@ def ironwood_joinsplit_piop(route, hp=HashPolicy.BLAKE3):
     """The IronwoodJoinSplit circuit's constraint counts in Kishu. Its inputs' paths are in a
     tree that is not frozen: every level is hashed, and there is no cap."""
     return ops_kishu(IRONWOOD_JOINSPLIT, route, hp)[1]
+
+
+# The hash to the twist of Pallas, which gives an output of a ToIronwood statement its rho: a
+# Poseidon hash to the field, the simplified SWU map's two candidates on iso-Pallas, the one
+# off the curve, and the isogeny's x-coordinate. Its multiplications over Pallas's base field
+# are counted by hand from the specification's algorithm, with every multiplication by a
+# constant included, since an emulated one still needs a reduction: 20 for the two candidates
+# and g at each, 9 to choose the candidate and check that g there is a nonsquare, 2 for the
+# division, 8 for the isogeny's x-coordinate, and 11 for the four exceptional cases and the
+# constant that replaces them. It is an estimate until a gadget is written.
+HASH_TO_TWIST_MULTS = 50
+# A nullifier of 256 bits is two field elements, and with the pool they are three, which a
+# Poseidon of rate two absorbs in two permutations.
+HASH_TO_TWIST_WIDE = {Op.POSEIDON_PALLAS: 2, Op.FIELD_MULT: HASH_TO_TWIST_MULTS}
+
+# The SproutToIronwood circuit: two Sprout notes in and two Ironwood notes out. An input is
+# the JoinSplit statement's conditions for an old note, which are all SHA-256: the paying key
+# from the spending key and the nullifier are a compression each, and the note commitment is
+# two, its message being 840 bits. Its path is in the Sprout pool's rehashed tree, charged as
+# the model's frozen tree. The inputs share no key. An output is the IronwoodJoinSplit's, with
+# its rho by the hash to the twist. Balance is the IronwoodJoinSplit's, and the checks are a
+# dummy input's path and the outputs' points.
+SPROUT_TO_IRONWOOD_INPUTS, SPROUT_TO_IRONWOOD_OUTPUTS = 2, 2
+SPROUT_TO_IRONWOOD_PARTS = {
+    "input": (SPROUT_TO_IRONWOOD_INPUTS, {Op.SHA256: 4}),
+    "input_path": (SPROUT_TO_IRONWOOD_INPUTS, {Op.FROZEN_PATH: 1}),
+    "rho": (SPROUT_TO_IRONWOOD_OUTPUTS, HASH_TO_TWIST_WIDE),
+    "output": (SPROUT_TO_IRONWOOD_OUTPUTS, IRONWOOD_JOINSPLIT_PARTS["output"][1]),
+    "balance": (1, {Op.RANGE_VALUE: IRONWOOD_RANGED_VALUES}),
+    "checks": (
+        1,
+        {
+            # each input's dummy path; each output's g_d and pk_d
+            Op.FIELD_MULT: SPROUT_TO_IRONWOOD_INPUTS
+            + SPROUT_TO_IRONWOOD_OUTPUTS * 2 * POINT_CHECK_MULTS
+        },
+    ),
+}
+SPROUT_TO_IRONWOOD = ops_sum(*SPROUT_TO_IRONWOOD_PARTS.values())
+SPROUT_TO_IRONWOOD_PART_NOTES = {
+    "input": {
+        Op.SHA256: r"$\mathsf{PRF^{addr}}$, $\mathsf{PRF^{nfSprout}}$, and two for $\mathsf{NoteCommit^{Sprout}}$"
+    },
+}
+
+
+def sprout_to_ironwood_part(name, field, hp):
+    """One of the SproutToIronwood circuit's parts, once, in the unit of `field`'s
+    arithmetization."""
+    return ops_units(SPROUT_TO_IRONWOOD_PARTS[name][1], field, hp)
+
+
+def sprout_to_ironwood_cost(field, hp):
+    """The SproutToIronwood circuit in the unit of `field`'s arithmetization."""
+    return ops_units(SPROUT_TO_IRONWOOD, field, hp)
 
 
 def path_piop(hp=HashPolicy.BLAKE3):
@@ -13574,6 +13636,35 @@ def define_figures():
         ),
     )
     fig("ijs_checks_digits", fmt(round(js_checks)))
+    # The SproutToIronwood circuit by part, in the same digits.
+    for name, notes in SPROUT_TO_IRONWOOD_PART_NOTES.items():
+        fig(f"sti_ops_{name}", ops_text(SPROUT_TO_IRONWOOD_PARTS[name][1], notes))
+    sti_part = lambda name, hp: sprout_to_ironwood_part(name, js_a, hp)
+    sti_fixed = {
+        name: sti_part(name, HashPolicy.BLAKE3)
+        for name in ("input", "rho", "output", "balance", "checks")
+    }
+    for name, digits in sti_fixed.items():
+        assert digits == sti_part(name, LEVEL3_BLAKE2B)  # only a path differs between the floors
+        fig(f"sti_{name}_digits", fmt(round(digits)))
+    for tag, hp in (("", HashPolicy.BLAKE3), ("level3_", LEVEL3_BLAKE2B)):
+        sti_total = sprout_to_ironwood_cost(js_a, hp)
+        assert (
+            abs(
+                sti_total
+                - sum(
+                    times * sti_part(name, hp)
+                    for name, (times, _) in SPROUT_TO_IRONWOOD_PARTS.items()
+                )
+            )
+            < 1e-6
+        )
+        fig(f"sti_{tag}path_digits", fmt(round(sti_part("input_path", hp))))
+        fig(f"sti_{tag}total_digits", fmt(round(sti_total)))
+        fig(f"sti_{tag}over_ijs_pct", round(100 * sti_total / APP[js][js_a][hp]))
+    fig("sti_rho_mults", HASH_TO_TWIST_MULTS)
+    fig("sti_check_mults", SPROUT_TO_IRONWOOD_PARTS["checks"][1][Op.FIELD_MULT])
+    fig("sti_tree_height", RECOVERY_TREE_HEIGHT)
     shared_others = {
         "flock": best_for(Family.FLOCK_ARC, "recovery_shared4")[1],
         "bitz": best_for(Family.BITZ_ARC, "recovery_shared4", zk=True)[1],
@@ -15985,6 +16076,7 @@ PROSE_FILES = (
     "recovery-ironwood.md",
     "recovery-tachyon.md",
     "statement-ironwood-joinsplit.md",
+    "statement-sprout-recovery.md",
     "../book/src/proof-systems.md",
 )
 # Tracked files that cite revisions and carry no figures.
