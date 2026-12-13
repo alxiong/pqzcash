@@ -279,7 +279,7 @@ PIOP's share taken from its paper's table for another workload.
 [Hinoki](pareto-template.html#hinoki), an implementation of BitZ with BEEP for a circuit of this
 statement with a BLAKE3 tree of <!--fig:hinoki_tree_levels-->32<!--/fig--> levels,
 takes <!--fig:hinoki_hybrid_prove_s-->0.272<!--/fig--> s on one thread of the same machine, with
-an experimental masking for zero knowledge, <!--guard:bitz_probably_optimistic:07695d-->which is
+zero-knowledge masking, <!--guard:bitz_probably_optimistic:95780a-->which is
 over three times the model's figure for BitZ.<!--/guard--> Its proof
 is <!--fig:hinoki_hybrid_proof_kb-->63 kbytes<!--/fig-->. Most of the
 circuit is arithmetic on the Pallas curve, for Ironwood's keys and commitments, and a Boolean

@@ -47,15 +47,14 @@ which is <!--fig:hinoki_held_mb-->166<!--/fig--> Mbytes and mostly the key. Syn
 circuit's advice, <!--fig:hinoki_synthesis_ms-->13.7<!--/fig--> ms, is not in the prover's time; the
 benchmark is patched to time the two apart, and to count the allocated bytes.
 
-The prototype has an experimental masking of the proof for zero
-knowledge. <!--guard:hinoki_masking_cost:2a57e3-->With its compact form at the same profile, a proof
+Hinoki implements zero-knowledge masking. <!--guard:hinoki_masking_cost:2a57e3-->With its compact
+form at the same profile, a proof
 takes <!--fig:hinoki_masked_prove_s-->0.386<!--/fig--> s, which
 is <!--fig:hinoki_masking_time_pct-->9.5<!--/fig-->% longer, and
 is <!--fig:hinoki_masked_proof_kb-->72 kbytes<!--/fig-->,
 about <!--fig:hinoki_masking_bytes-->5,400<!--/fig--> bytes larger. Its verifier
-takes <!--fig:hinoki_masked_verify_ms-->91.0<!--/fig--> ms.<!--/guard--> The masking has no
-security analysis that this study has seen, so the masked configurations are labelled as
-experimental.
+takes <!--fig:hinoki_masked_verify_ms-->91.0<!--/fig--> ms.<!--/guard--> The end-to-end
+zero-knowledge analysis remains open.
 
 Ten traced proofs with no masking give the stages' shares, by their
 medians. <!--guard:hinoki_stages:0a2c56-->The largest is the product trees of the opening, by which
