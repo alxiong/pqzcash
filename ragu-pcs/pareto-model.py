@@ -2635,7 +2635,7 @@ class Op(enum.Enum):
     JUBJUB_ADDITION = "a single complete addition on Jubjub"
     JUBJUB_DOUBLING = "a single doubling on Jubjub"
     JUBJUB_MULT = "a multiplication over Jubjub's base field"
-    LEAF_BLOCK = "a compression of the tree's hash in a leaf, beyond a path's one"
+    CIPHERTEXT_LEAF = "the hash of a leaf that holds a commitment with its ciphertext"
     FROZEN_PATH = "a Merkle path in a frozen tree"
     FROZEN_PATH_BARE = "a Merkle path in a frozen tree, from a leaf that is not hashed"
     LIVE_PATH = "a Merkle path in a tree that still grows"
@@ -3450,7 +3450,16 @@ MESSAGES = {
     "payment_key": (1, 1, 0, 0),  # the nullifier key and the quantum key, a digest
     "nullifier": (0, 1, EPOCH_BYTES, KEY_BYTES),  # rho and the epoch; the nullifier key
     "note": (1, 2, 8, 0),  # the payment key; rho and the randomness; the value
+    # A rehashed tree's leaf that holds a note commitment with its ciphertext: a digest of the
+    # ciphertext's other bytes; the commitment and the ephemeral key; and the 52 bytes that
+    # encode the note. That is 148 bytes and three compressions of BLAKE3, and 164 bytes and
+    # two of BLAKE2b-384, whose digest is longer and whose block is twice as long.
+    "ciphertext_leaf": (1, 2, 52, 0),
 }
+
+# Zoodles's own messages: all but the rehashed tree's leaf with a ciphertext, which the
+# ToIronwood statements hash.
+ZOODLES_MESSAGES = tuple(name for name in MESSAGES if name != "ciphertext_leaf")
 
 
 def digest_bytes(hp):
@@ -3496,7 +3505,9 @@ def study_piop(hp, *names, times=1):
     return (1, messages_piop(STUDY_HASH[hp], calls, times * len(names)))
 
 
-assert [study_calls(HashPolicy.BLAKE3, name) for name in MESSAGES] == [1, 1, 1, 1, 2]
+assert [study_calls(HashPolicy.BLAKE3, name) for name in ZOODLES_MESSAGES] == [1, 1, 1, 1, 2]
+assert study_calls(HashPolicy.BLAKE3, "ciphertext_leaf") == 3
+assert study_calls(LEVEL3_BLAKE2B, "ciphertext_leaf") == 2
 
 
 def cap_limbs(hp):
@@ -3908,7 +3919,7 @@ def ops_kishu(part, route, hp):
     )
     mult_digits, mult_piop = MULT_ROUTES[route]
     fixed = part.get(Op.FIXED_BASE, 0) + part.get(Op.FIXED_BASE_JUBJUB, 0)
-    chunks, blocks = part.get(Op.PEDERSEN_CHUNK, 0), part.get(Op.LEAF_BLOCK, 0)
+    chunks, leaves = part.get(Op.PEDERSEN_CHUNK, 0), part.get(Op.CIPHERTEXT_LEAF, 0)
     frozen, live = part.get(Op.FROZEN_PATH, 0), part.get(Op.LIVE_PATH, 0)
     bare = part.get(Op.FROZEN_PATH_BARE, 0)
     values, elements = part.get(Op.RANGE_VALUE, 0), part.get(Op.RANGE_FIELD, 0)
@@ -3918,7 +3929,7 @@ def ops_kishu(part, route, hp):
         + mults * mult_digits
         + fixed * sum(n * selection(w)[0] for w, n in widths.items())
         + chunks * selection(PEDERSEN_CHUNK_BITS)[0]
-        + (blocks * path_cost(field, hp) / PATH_HASHES if blocks else 0)
+        + (leaves * study_cost(field, hp, "ciphertext_leaf") if leaves else 0)
         + (frozen * recovery_path(field, hp) if frozen else 0)
         + (bare * recovery_path(field, hp, False) if bare else 0)
         + (live * ironwood_joinsplit_path(field, hp) if live else 0)
@@ -3930,9 +3941,9 @@ def ops_kishu(part, route, hp):
         (mults, mult_piop),
         *((fixed * n, selection(w)[1]) for w, n in widths.items()),
         (chunks, selection(PEDERSEN_CHUNK_BITS)[1]),
+        study_piop(hp, "ciphertext_leaf", times=leaves),
         (
-            blocks
-            + frozen * (RECOVERY_PATH_HASHES - cap)
+            frozen * (RECOVERY_PATH_HASHES - cap)
             + bare * (RECOVERY_PATH_HASHES - 1 - cap)
             + live * (IRONWOOD_JOINSPLIT_TREE_HEIGHT + 1),
             HASH_PIOPS[STUDY_HASH[hp]],
@@ -3957,7 +3968,7 @@ def ops_units(part, field, hp):
     if field in KISHU_ARITHS:
         return ops_kishu(part, kishu_route(field), hp)[0]
     fixed = part.get(Op.FIXED_BASE, 0) + part.get(Op.FIXED_BASE_JUBJUB, 0)
-    chunks, blocks = part.get(Op.PEDERSEN_CHUNK, 0), part.get(Op.LEAF_BLOCK, 0)
+    chunks, leaves = part.get(Op.PEDERSEN_CHUNK, 0), part.get(Op.CIPHERTEXT_LEAF, 0)
     if field in AND_LOGIC_ARITHS:
         widths = and_logic_widths(field)
         selections = fixed * sum(
@@ -3980,7 +3991,7 @@ def ops_units(part, field, hp):
         )
         * jubjub_mult(field)
         + selections
-        + (blocks * path_cost(field, hp) / PATH_HASHES if blocks else 0)
+        + (leaves * study_cost(field, hp, "ciphertext_leaf") if leaves else 0)
         + (frozen * recovery_path(field, hp) if frozen else 0)
         + (bare * recovery_path(field, hp, False) if bare else 0)
         + (live * ironwood_joinsplit_path(field, hp) if live else 0)
@@ -4145,10 +4156,7 @@ OP_NOUNS = {  # an operation in a table's cell: one of it, and several
         "other multiplications over Jubjub's base field",
     ),
     Op.RANGE_FIELD: ("field element's bits", "field elements' bits"),
-    Op.LEAF_BLOCK: (
-        "further compression of the tree's hash",
-        "further compressions of the tree's hash",
-    ),
+    Op.CIPHERTEXT_LEAF: ("hash of the leaf", "hashes of leaves"),
 }
 NUMBER_WORDS = ("no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")
 
@@ -4281,9 +4289,9 @@ def sprout_to_ironwood_cost(field, hp):
 # not of small order; and the dummy note's condition. Seven values are a field
 # element's bits: the encodings of epk, the shared secret, g_d, pk_d, and the nullifier's
 # point; DiversifyHash's decoding; and the commitment's coordinate in the leaf. The leaf
-# holds the commitment, the ephemeral key, 52 bytes, and a digest, which is two compressions
-# of BLAKE3 beyond a path's one (and one of BLAKE2b, so the charge is high at the 170-bit
-# floor). The path is the model's frozen tree.
+# holds the commitment, the ephemeral key, 52 bytes, and a digest, and its hash is a message
+# of the tree's hash, with as many compressions as that hash needs. The path is the model's
+# frozen tree from that leaf.
 SAPLING_NOTE_COMMIT_BITS = 6 + 2 * 256 + 64
 SAPLING_PEDERSEN_CHUNKS = ceil_div(SAPLING_NOTE_COMMIT_BITS, PEDERSEN_CHUNK_BITS)
 SAPLING_PEDERSEN_SEGMENTS = ceil_div(SAPLING_PEDERSEN_CHUNKS, 63)
@@ -4319,10 +4327,10 @@ SAPLING_TO_IRONWOOD_PARTS = {
             Op.JUBJUB_MULT: SAPLING_INPUT_OTHER_MULTS,
             Op.REDUCTION: 1,
             Op.RANGE_FIELD: 7,
-            Op.LEAF_BLOCK: 2,
+            Op.CIPHERTEXT_LEAF: 1,
         },
     ),
-    "input_path": (SAPLING_TO_IRONWOOD_INPUTS, {Op.FROZEN_PATH: 1}),
+    "input_path": (SAPLING_TO_IRONWOOD_INPUTS, {Op.FROZEN_PATH_BARE: 1}),
     "rho": (SAPLING_TO_IRONWOOD_OUTPUTS, HASH_TO_TWIST),
     "output": (SAPLING_TO_IRONWOOD_OUTPUTS, IRONWOOD_JOINSPLIT_PARTS["output"][1]),
     "balance": (1, {Op.RANGE_VALUE: IRONWOOD_RANGED_VALUES}),
@@ -4346,7 +4354,6 @@ SAPLING_TO_IRONWOOD_PART_NOTES = {
         Op.VARIABLE_BASE_JUBJUB: r"$[\mathsf{ivk}]\, \mathsf{epk}$ and $[\mathsf{ivk}]\, \mathsf{g_d}$",
         Op.PEDERSEN_CHUNK: r"$\mathsf{NoteCommit}$'s",
         Op.RANGE_FIELD: r"six points' encodings or decodings, and the commitment's coordinate",
-        Op.LEAF_BLOCK: r"the leaf's hash beyond a path's one compression",
     },
 }
 
@@ -14057,6 +14064,14 @@ def define_figures():
             / sapling_ironwood_mults(sapling_ironwood_input, False)
         ),
     )
+    fig(
+        "ciphertext_leaf_blake3_calls",
+        NUMBER_WORDS[study_calls(HashPolicy.BLAKE3, "ciphertext_leaf")],
+    )
+    fig(
+        "ciphertext_leaf_blake2b_calls",
+        NUMBER_WORDS[study_calls(LEVEL3_BLAKE2B, "ciphertext_leaf")],
+    )
     fig("sapling_ironwood_check_mults", SAPLING_TO_IRONWOOD_PARTS["checks"][1][Op.FIELD_MULT])
     fig("sapling_ironwood_chacha20_digits", fmt(CHACHA20_BITS))
     fig("sapling_ironwood_blake2s_digits", fmt(BLAKE2S_BITS))
@@ -15054,10 +15069,10 @@ def define_figures():
         all(
             sha3_384_permutations(message_bytes(name, LEVEL3_SHA3_384))
             == sha3_384_permutations(message_bytes(name, LEVEL3_SHA3_384) - SHA3_SEPARATOR_BYTES)
-            for name in MESSAGES
+            for name in ZOODLES_MESSAGES
         ),
     )
-    for name in MESSAGES:
+    for name in ZOODLES_MESSAGES:
         for hash_, hp in message_policies.items():
             fig(f"message_{name}_{hash_}_bytes", message_bytes(name, hp))
             fig(f"message_{name}_{hash_}_calls", study_calls(hp, name))
@@ -15066,11 +15081,11 @@ def define_figures():
     guard(
         "messages_calls",
         "each of Zoodles's hashed messages is one call of BLAKE2b-384; under BLAKE3 and under SHA3-384 each is one call but a note's commitment, which is two",
-        all(study_calls(LEVEL3_BLAKE2B, name) == 1 for name in MESSAGES)
+        all(study_calls(LEVEL3_BLAKE2B, name) == 1 for name in ZOODLES_MESSAGES)
         and all(
             study_calls(hp, name) == (2 if name == "note" else 1)
             for hp in (HashPolicy.BLAKE3, LEVEL3_SHA3_384)
-            for name in MESSAGES
+            for name in ZOODLES_MESSAGES
         ),
     )
     fig("blake2b_block_bytes", BLAKE2B_BLOCK)
