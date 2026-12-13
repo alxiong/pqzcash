@@ -9,9 +9,9 @@ can open to any note. So the statement cannot take a note from its commitment al
 note from the note's ciphertext, which is on the chain beside the commitment, by decrypting it in
 the circuit with the spender's incoming viewing key.
 
-This page gives a first draft of the statement. It is not a specification, the model does not price
-it yet, and nothing about it has been proved. [What is not settled](#what-is-not-settled) lists the
-points that are open.
+This page gives a first draft of the statement. It is not a specification, and nothing about it has
+been proved. [What the model charges](#what-the-model-charges) is a first count. [What is not
+settled](#what-is-not-settled) lists the points that are open.
 
 ## The mechanism
 
@@ -226,6 +226,61 @@ case above.
 What does change is that a recipient can spend a note that their wallet never counted. The value
 is theirs: it was committed to their address. The pool's balance is unaffected, since the value
 was in the pool from the time the note was made.
+
+## What the model charges
+
+The model counts the circuit from its operations, as it counts the
+[IronwoodJoinSplit](statement-ironwood-joinsplit.md#what-the-model-charges). The table below is in
+the same digits: Kishu's as its one proof has it, with multiplications
+by <!--fig:ijs_kishu_route-->fingerprint<!--/fig-->. The floors differ in the hash of the rehashed
+tree alone.
+
+| Part | Operations | Digits, 170 bits | Digits, 147 bits |
+|---|---|---|---|
+| The keys, once | <!--fig:sapling_ironwood_ops_keys-->four BLAKE2b compressions (two for $I$, and one for each child scalar); one BLAKE2s compression ($\mathsf{CRH^{ivk}}$); two reductions of hash outputs; two fixed-base multiplications on Jubjub ($[\mathsf{ask}]\, \mathcal{G}$ and $[\mathsf{nsk}]\, \mathcal{H}$); two other multiplications over Jubjub's base field; two field elements' bits (the encodings of $\mathsf{ak}$ and $\mathsf{nk}$)<!--/fig--> | <!--fig:sapling_ironwood_keys_digits-->223,255<!--/fig--> | the same |
+| An input, but for its path (each of two) | <!--fig:sapling_ironwood_ops_input-->two BLAKE2b compressions ($\mathsf{KDF^{Sapling}}$, and $\mathsf{rcm}$'s); two BLAKE2s compressions ($\mathsf{DiversifyHash}$'s and the nullifier's); one ChaCha20 block; one reduction of a hash output; one fixed-base multiplication on Jubjub ($\mathsf{NoteCommit}$'s randomness); two variable-base multiplications on Jubjub ($[\mathsf{ivk}]\, \mathsf{epk}$ and $[\mathsf{ivk}]\, \mathsf{g_d}$); 194 Pedersen chunks ($\mathsf{NoteCommit}$'s); 17 single additions on Jubjub; six single doublings on Jubjub; 19 other multiplications over Jubjub's base field; seven field elements' bits (six points' encodings or decodings, and the commitment's coordinate); two further compressions of the tree's hash (the leaf's hash beyond a path's one compression)<!--/fig--> | <!--fig:sapling_ironwood_level3_input_digits-->879,295<!--/fig--> | <!--fig:sapling_ironwood_input_digits-->825,183<!--/fig--> |
+| An input's path (each of two) | the leaf's one compression and <!--fig:sprout_ironwood_tree_height-->27<!--/fig--> levels of a tree that takes no more notes | <!--fig:sapling_ironwood_level3_path_digits-->537,840<!--/fig--> | <!--fig:sapling_ironwood_path_digits-->170,337<!--/fig--> |
+| An output's $\text{ρ}$ (each of two) | two BLAKE2b compressions and a reduction, for the hash to the field; and <!--fig:sprout_ironwood_rho_mults-->50<!--/fig--> field multiplications, for the map and the isogeny | <!--fig:sapling_ironwood_rho_digits-->81,973<!--/fig--> | the same |
+| An output (each of two) | <!--fig:ijs_ops_output-->three BLAKE2b compressions ($\text{ψ}$, and two for $\mathsf{rcm}$); 109 Sinsemilla chunks; one fixed-base multiplication ($\mathsf{NoteCommit}$'s randomness); two reductions of hash outputs<!--/fig--> | <!--fig:sapling_ironwood_output_digits-->223,242<!--/fig--> | the same |
+| Balance | a range check of each of the five values | <!--fig:sapling_ironwood_balance_digits-->110<!--/fig--> | the same |
+| Points of the curve | <!--fig:sapling_ironwood_check_mults-->12<!--/fig--> field multiplications, three for each of the outputs' four points | <!--fig:sapling_ironwood_checks_digits-->1,020<!--/fig--> | the same |
+| **Total** | | <!--fig:sapling_ironwood_level3_total_digits-->3,669,085<!--/fig--> | <!--fig:sapling_ironwood_total_digits-->2,825,855<!--/fig--> |
+
+At the 147-bit floor <!--guard:sapling_to_ironwood_larger_147:155c36-->the circuit is larger than
+the IronwoodJoinSplit<!--/guard-->, at <!--fig:sapling_ironwood_over_ijs_pct-->126<!--/fig-->% of
+its digits. At the 170-bit floor <!--guard:sapling_to_ironwood_smaller_170:3b0efc-->it is
+smaller<!--/guard-->, at <!--fig:sapling_ironwood_level3_over_ijs_pct-->91<!--/fig-->%: the
+IronwoodJoinSplit's two paths have 32 levels, every one hashed, and that floor's hash costs more.
+
+An input has <!--fig:sapling_ironwood_input_mults-->7,481<!--/fig--> multiplications over Jubjub's
+base field, and <!--guard:sapling_input_variable_base_most:1e0153-->its two variable-base
+multiplications are over half of them<!--/guard-->,
+at <!--fig:sapling_ironwood_variable_base_pct-->87<!--/fig-->%.
+
+The counts are first ones, and several rest on choices that are not final:
+
+- **Jubjub's arithmetic** is counted from the curve's formulas: six products for a complete
+  addition, five for a doubling, and three for an addition on the Montgomery form. A multiplication
+  over Jubjub's base field is priced as one over Pallas's, each being the emulation of a prime of
+  255 bits.
+- **The curve's constant.** An addition's and a doubling's products include one with a factor that
+  is a multiple by the curve's constant $d$. Where a relation is tested as an integer, as on the
+  route of this table, that costs nothing more. Where a product's factors have to fit limbs, the
+  multiple is reduced first, and an input
+  has <!--fig:sapling_ironwood_input_mults_reduced-->8,545<!--/fig--> multiplications.
+- **The ChaCha20 block** is <!--fig:sapling_ironwood_chacha20_digits-->16,109<!--/fig--> digits,
+  counted from the model's BLAKE2s compression, which
+  is <!--fig:sapling_ironwood_blake2s_digits-->16,096<!--/fig-->: a quarter-round is BLAKE2's G
+  function without its two additions of message words. No circuit for it has been written.
+- **The leaf** is charged two compressions of the tree's hash beyond a path's one. That is BLAKE3's
+  count for the commitment, the ephemeral key, 52 bytes, and the digest. BLAKE2b-384 needs one, so
+  the charge is high at the 170-bit floor.
+- **The path** is charged as the model's tree for a pool that takes no more notes.
+- **The hash to the twist** is a count by hand, as on the
+  [SproutToIronwood statement's page](statement-sprout-recovery.md#what-the-model-charges).
+- **Not counted**: the key derivation's two additions modulo $r_{\mathbb{J}}$; the selection of
+  $\mathsf{rcm}$ by the lead byte; and the check that a note from before Canopy has $\mathsf{rcm}$
+  below $r_{\mathbb{J}}$.
 
 ## What is not settled
 

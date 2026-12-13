@@ -123,26 +123,27 @@ rehashed tree alone.
 
 | Part | Operations | Digits, 170 bits | Digits, 147 bits |
 |---|---|---|---|
-| An input, but for its path (each of two) | <!--fig:sti_ops_input-->four SHA-256 compressions ($\mathsf{PRF^{addr}}$, $\mathsf{PRF^{nfSprout}}$, and two for $\mathsf{NoteCommit^{Sprout}}$)<!--/fig--> | <!--fig:sti_input_digits-->60,640<!--/fig--> | the same |
-| An input's path (each of two) | <!--fig:sti_tree_height-->27<!--/fig--> levels of a tree that takes no more notes, from a leaf that is not hashed | <!--fig:sti_level3_path_digits-->499,440<!--/fig--> | <!--fig:sti_path_digits-->158,993<!--/fig--> |
-| An output's $\text{ρ}$ (each of two) | two BLAKE2b compressions and a reduction, for the hash to the field; and <!--fig:sti_rho_mults-->50<!--/fig--> field multiplications, for the map and the isogeny | <!--fig:sti_rho_digits-->81,973<!--/fig--> | the same |
-| An output (each of two) | <!--fig:ijs_ops_output-->three BLAKE2b compressions ($\text{ψ}$, and two for $\mathsf{rcm}$); 109 Sinsemilla chunks; one fixed-base multiplication ($\mathsf{NoteCommit}$'s randomness); two reductions of hash outputs<!--/fig--> | <!--fig:sti_output_digits-->223,242<!--/fig--> | the same |
-| Balance | a range check of each of the five values | <!--fig:sti_balance_digits-->110<!--/fig--> | the same |
-| Dummy inputs and points of the curve | <!--fig:sti_check_mults-->14<!--/fig--> field multiplications: one for each input's path, and three for each of four points | <!--fig:sti_checks_digits-->1,190<!--/fig--> | the same |
-| **Total** | | <!--fig:sti_level3_total_digits-->1,731,890<!--/fig--> | <!--fig:sti_total_digits-->1,050,996<!--/fig--> |
+| An input, but for its path (each of two) | <!--fig:sprout_ironwood_ops_input-->four SHA-256 compressions ($\mathsf{PRF^{addr}}$, $\mathsf{PRF^{nfSprout}}$, and two for $\mathsf{NoteCommit^{Sprout}}$)<!--/fig--> | <!--fig:sprout_ironwood_input_digits-->60,640<!--/fig--> | the same |
+| An input's path (each of two) | <!--fig:sprout_ironwood_tree_height-->27<!--/fig--> levels of a tree that takes no more notes, from a leaf that is not hashed | <!--fig:sprout_ironwood_level3_path_digits-->499,440<!--/fig--> | <!--fig:sprout_ironwood_path_digits-->158,993<!--/fig--> |
+| An output's $\text{ρ}$ (each of two) | two BLAKE2b compressions and a reduction, for the hash to the field; and <!--fig:sprout_ironwood_rho_mults-->50<!--/fig--> field multiplications, for the map and the isogeny | <!--fig:sprout_ironwood_rho_digits-->81,973<!--/fig--> | the same |
+| An output (each of two) | <!--fig:ijs_ops_output-->three BLAKE2b compressions ($\text{ψ}$, and two for $\mathsf{rcm}$); 109 Sinsemilla chunks; one fixed-base multiplication ($\mathsf{NoteCommit}$'s randomness); two reductions of hash outputs<!--/fig--> | <!--fig:sprout_ironwood_output_digits-->223,242<!--/fig--> | the same |
+| Balance | a range check of each of the five values | <!--fig:sprout_ironwood_balance_digits-->110<!--/fig--> | the same |
+| Dummy inputs and points of the curve | <!--fig:sprout_ironwood_check_mults-->14<!--/fig--> field multiplications: one for each input's path, and three for each of four points | <!--fig:sprout_ironwood_checks_digits-->1,190<!--/fig--> | the same |
+| **Total** | | <!--fig:sprout_ironwood_level3_total_digits-->1,731,890<!--/fig--> | <!--fig:sprout_ironwood_total_digits-->1,050,996<!--/fig--> |
 
-That is <!--fig:sti_level3_over_ijs_pct-->43<!--/fig-->% of the IronwoodJoinSplit's digits at the
-170-bit floor, and <!--fig:sti_over_ijs_pct-->47<!--/fig-->% at the 147-bit floor.
+That is <!--fig:sprout_ironwood_level3_over_ijs_pct-->43<!--/fig-->% of the IronwoodJoinSplit's
+digits at the 170-bit floor, and <!--fig:sprout_ironwood_over_ijs_pct-->47<!--/fig-->% at the
+147-bit floor.
 
 Three of these charges are not final:
 
 - **The path** is charged as the model's tree for a pool that takes no more notes, at
-  its <!--fig:sti_tree_height-->27<!--/fig--> levels, with no hash of the leaf. That depth is taken
-  for now. The number of commitments in the Sprout pool's tree has not been looked up, and the
-  depth that it needs might be less.
-- **The hash to the twist** is <!--fig:sti_rho_mults-->50<!--/fig--> multiplications by a count by
-  hand from the specification's algorithm, with no gadget written. The hash to the field is two
-  BLAKE2b compressions, since its second element is not used.
+  its <!--fig:sprout_ironwood_tree_height-->27<!--/fig--> levels, with no hash of the leaf. That
+  depth is taken for now. The number of commitments in the Sprout pool's tree has not been looked
+  up, and the depth that it needs might be less.
+- **The hash to the twist** is <!--fig:sprout_ironwood_rho_mults-->50<!--/fig--> multiplications by
+  a count by hand from the specification's algorithm, with no gadget written. The hash to the field
+  is two BLAKE2b compressions, since its second element is not used.
 - **The values' range checks** are five, as in the IronwoodJoinSplit. An input's value is already
   64 bits of the note commitment's message, so its check may be saved.
 
