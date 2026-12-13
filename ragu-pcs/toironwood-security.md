@@ -118,8 +118,8 @@ ciphertext restores it.
   $\text{ρ}$, since each took it from a different Action's nullifier, so their queries differ. An
   opening that was never made as a note is a question of note binding, above.
 
-By the derivations alone, without the ciphertext, the claw is what remains, which is why that
-form is not preferred.
+By the derivations alone, without the ciphertext, the claw is what remains, which is why that form
+is not the one taken.
 
 ## Across the statements: an output's ρ
 

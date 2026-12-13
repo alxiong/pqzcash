@@ -35,7 +35,7 @@ its own. It has not been decided how many input notes each of these will spend. 
 drafts, not priced by the model, and none is analysed:
 
 - The [OrchardToIronwood statement](statement-orchard-recovery.md) uses Orchard's derivations,
-  with or without a check of the note's ciphertext.
+  with a check of the note's ciphertext.
 - The [SaplingToIronwood statement](statement-sapling-recovery.md) takes a note from its
   ciphertext, decrypted in the circuit, since a Pedersen commitment does not bind it.
 - The [SproutToIronwood statement](statement-sprout-recovery.md) checks the JoinSplit

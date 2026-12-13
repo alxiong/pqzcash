@@ -7,9 +7,9 @@ notes could still be added to the pool.
 Orchard notes were made before ZIP 2005 [\[ZIP-2005\]](#ref-zip2005), so the randomness of their
 commitments is derived as Orchard derives it, from $\mathsf{rseed}$ and $\text{ρ}$ alone. The
 statement is the [IronwoodJoinSplit](statement-ironwood-joinsplit.md)'s for an input, by ZIP 2005's
-Recovery Statement, with those derivations. Whether it must also decrypt each note's ciphertext, as
-the [SaplingToIronwood statement](statement-sapling-recovery.md) does, is not decided, and both
-forms are given here.
+Recovery Statement, with those derivations. It also decrypts each note's ciphertext, as the
+[SaplingToIronwood statement](statement-sapling-recovery.md) does. That is the form taken. The form
+by the derivations alone is given first, since the other is built on it, and is not the one taken.
 
 This page gives a first draft, from the study's working notes. It is not a specification, and
 nothing about it has been proved. [What the model charges](#what-the-model-charges) is a first count
@@ -62,8 +62,8 @@ $\mathsf{g_d}'$ and $\mathsf{v}'$. A discrete-logarithm-breaking adversary can l
 between the two sides, which is a claw, at about $2^{126}$ work by the notes' estimate. So the note
 is still bound, but to that bound and not to the hash's collision resistance.
 
-Whether that is enough, or whether an argument like ZIP 2005's can be made for it with no further
-heuristic, is the open question that decides between this form and the next.
+An argument like ZIP 2005's cannot be made for that without a further heuristic, about Sinsemilla's
+part of the commitment. That is why the next form is the one taken.
 
 ## The statement, with the ciphertext
 
@@ -192,9 +192,6 @@ The counts are first ones, and several rest on choices that are not final:
 
 ## What is not settled
 
-- **Whether Orchard takes the ciphertext check.** The working position leans to it, unless an
-  argument like the IronwoodJoinSplit's can be made for the derivations alone without a further
-  heuristic.
 - **An output's $\text{ρ}$.** The [hash to the twist](output-rho.md) has its own list of what is
   not settled.
 - **The shape.** Two notes in and two Ironwood notes out is the IronwoodJoinSplit's shape, taken
