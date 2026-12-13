@@ -4015,18 +4015,20 @@ def ironwood_joinsplit_piop(route, hp=HashPolicy.BLAKE3):
     return ops_kishu(IRONWOOD_JOINSPLIT, route, hp)[1]
 
 
-# The hash to the twist of Pallas, which gives an output of a ToIronwood statement its rho: a
-# Poseidon hash to the field, the simplified SWU map's two candidates on iso-Pallas, the one
-# off the curve, and the isogeny's x-coordinate. Its multiplications over Pallas's base field
+# The hash to the twist of Pallas, which gives an output of a ToIronwood statement its rho:
+# the group hash's hash to the field, the simplified SWU map's two candidates on iso-Pallas,
+# the one off the curve, and the isogeny's x-coordinate. The hash to the field is the
+# specification's hash_to_field with XMD:BLAKE2b, as DiversifyHash^Orchard has it (the user,
+# 2026-12-13), with the first of its two elements taken: BLAKE2b-512 of the message, whose
+# first block is 128 zero bytes and so a constant state, then BLAKE2b-512 of that digest,
+# and a reduction of the 512 bits. The second element's compression is not needed. Its multiplications over Pallas's base field
 # are counted by hand from the specification's algorithm, with every multiplication by a
 # constant included, since an emulated one still needs a reduction: 20 for the two candidates
 # and g at each, 9 to choose the candidate and check that g there is a nonsquare, 2 for the
 # division, 8 for the isogeny's x-coordinate, and 11 for the four exceptional cases and the
 # constant that replaces them. It is an estimate until a gadget is written.
 HASH_TO_TWIST_MULTS = 50
-# A nullifier of 256 bits is two field elements, and with the pool they are three, which a
-# Poseidon of rate two absorbs in two permutations.
-HASH_TO_TWIST_WIDE = {Op.POSEIDON_PALLAS: 2, Op.FIELD_MULT: HASH_TO_TWIST_MULTS}
+HASH_TO_TWIST = {Op.BLAKE2B: 2, Op.REDUCTION: 1, Op.FIELD_MULT: HASH_TO_TWIST_MULTS}
 
 # The SproutToIronwood circuit: two Sprout notes in and two Ironwood notes out. An input is
 # the JoinSplit statement's conditions for an old note, which are all SHA-256: the paying key
@@ -4041,7 +4043,7 @@ SPROUT_TO_IRONWOOD_INPUTS, SPROUT_TO_IRONWOOD_OUTPUTS = 2, 2
 SPROUT_TO_IRONWOOD_PARTS = {
     "input": (SPROUT_TO_IRONWOOD_INPUTS, {Op.SHA256: 4}),
     "input_path": (SPROUT_TO_IRONWOOD_INPUTS, {Op.FROZEN_PATH_BARE: 1}),
-    "rho": (SPROUT_TO_IRONWOOD_OUTPUTS, HASH_TO_TWIST_WIDE),
+    "rho": (SPROUT_TO_IRONWOOD_OUTPUTS, HASH_TO_TWIST),
     "output": (SPROUT_TO_IRONWOOD_OUTPUTS, IRONWOOD_JOINSPLIT_PARTS["output"][1]),
     "balance": (1, {Op.RANGE_VALUE: IRONWOOD_RANGED_VALUES}),
     "checks": (

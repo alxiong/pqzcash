@@ -125,14 +125,14 @@ rehashed tree alone.
 |---|---|---|---|
 | An input, but for its path (each of two) | <!--fig:sti_ops_input-->four SHA-256 compressions ($\mathsf{PRF^{addr}}$, $\mathsf{PRF^{nfSprout}}$, and two for $\mathsf{NoteCommit^{Sprout}}$)<!--/fig--> | <!--fig:sti_input_digits-->60,640<!--/fig--> | the same |
 | An input's path (each of two) | <!--fig:sti_tree_height-->27<!--/fig--> levels of a tree that takes no more notes, from a leaf that is not hashed | <!--fig:sti_level3_path_digits-->499,440<!--/fig--> | <!--fig:sti_path_digits-->158,993<!--/fig--> |
-| An output's $\text{ρ}$ (each of two) | two Poseidons over Pallas's base field, and <!--fig:sti_rho_mults-->50<!--/fig--> field multiplications for the map and the isogeny | <!--fig:sti_rho_digits-->53,210<!--/fig--> | the same |
+| An output's $\text{ρ}$ (each of two) | two BLAKE2b compressions and a reduction, for the hash to the field; and <!--fig:sti_rho_mults-->50<!--/fig--> field multiplications, for the map and the isogeny | <!--fig:sti_rho_digits-->81,973<!--/fig--> | the same |
 | An output (each of two) | <!--fig:ijs_ops_output-->three BLAKE2b compressions ($\text{ψ}$, and two for $\mathsf{rcm}$); 109 Sinsemilla chunks; one fixed-base multiplication ($\mathsf{NoteCommit}$'s randomness); two reductions of hash outputs<!--/fig--> | <!--fig:sti_output_digits-->223,242<!--/fig--> | the same |
 | Balance | a range check of each of the five values | <!--fig:sti_balance_digits-->110<!--/fig--> | the same |
 | Dummy inputs and points of the curve | <!--fig:sti_check_mults-->14<!--/fig--> field multiplications: one for each input's path, and three for each of four points | <!--fig:sti_checks_digits-->1,190<!--/fig--> | the same |
-| **Total** | | <!--fig:sti_level3_total_digits-->1,674,365<!--/fig--> | <!--fig:sti_total_digits-->993,471<!--/fig--> |
+| **Total** | | <!--fig:sti_level3_total_digits-->1,731,890<!--/fig--> | <!--fig:sti_total_digits-->1,050,996<!--/fig--> |
 
-That is <!--fig:sti_level3_over_ijs_pct-->41<!--/fig-->% of the IronwoodJoinSplit's digits at the
-170-bit floor, and <!--fig:sti_over_ijs_pct-->44<!--/fig-->% at the 147-bit floor.
+That is <!--fig:sti_level3_over_ijs_pct-->43<!--/fig-->% of the IronwoodJoinSplit's digits at the
+170-bit floor, and <!--fig:sti_over_ijs_pct-->47<!--/fig-->% at the 147-bit floor.
 
 Three of these charges are not final:
 
@@ -141,8 +141,8 @@ Three of these charges are not final:
   for now. The number of commitments in the Sprout pool's tree has not been looked up, and the
   depth that it needs might be less.
 - **The hash to the twist** is <!--fig:sti_rho_mults-->50<!--/fig--> multiplications by a count by
-  hand from the specification's algorithm, with no gadget written. The hash to the field is taken to
-  be Poseidon, at two permutations for a nullifier of two field elements and the pool.
+  hand from the specification's algorithm, with no gadget written. The hash to the field is two
+  BLAKE2b compressions, since its second element is not used.
 - **The values' range checks** are five, as in the IronwoodJoinSplit. An input's value is already
   64 bits of the note commitment's message, so its check may be saved.
 
