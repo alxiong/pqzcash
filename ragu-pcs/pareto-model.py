@@ -4140,6 +4140,10 @@ OP_NOUNS = {  # an operation in a table's cell: one of it, and several
     ),
     Op.ADDITION: ("complete addition", "complete additions"),
     Op.REDUCTION: ("reduction of a hash output", "reductions of hash outputs"),
+    Op.FIELD_MULT: (
+        "other multiplication over Pallas's base field",
+        "other multiplications over Pallas's base field",
+    ),
     Op.FIXED_BASE_JUBJUB: (
         "fixed-base multiplication on Jubjub",
         "fixed-base multiplications on Jubjub",
@@ -4372,6 +4376,107 @@ def sapling_to_ironwood_cost(field, hp):
 def sapling_to_ironwood_piop(route, hp=HashPolicy.BLAKE3):
     """The SaplingToIronwood circuit's constraint counts in Kishu."""
     return ops_kishu(SAPLING_TO_IRONWOOD, route, hp)[1]
+
+
+# DiversifyHash^Orchard in a circuit: the group hash into Pallas of a diversifier. Its hash to
+# the field is three BLAKE2b compressions after the constant first block, for the digest and
+# the two elements, with their reductions. Each element is mapped to a point of iso-Pallas and
+# taken through the isogeny, and the two points are added. A map with its isogeny is taken to
+# be about the hash to the twist's multiplications, which has the same candidates and the
+# isogeny's x-coordinate, with a y-coordinate and its sign in place of the exceptional cases:
+# DIVERSIFY_HASH_MAP_MULTS, a count by hand. Two more are for the result's not being the
+# identity. No gadget for it has been written.
+DIVERSIFY_HASH_MAP_MULTS = 52
+DIVERSIFY_HASH = {
+    Op.BLAKE2B: 3,
+    Op.REDUCTION: 2,
+    Op.FIELD_MULT: 2 * DIVERSIFY_HASH_MAP_MULTS + 2,
+    Op.ADDITION: 1,
+}
+
+# The OrchardToIronwood circuit, in its form with the ciphertext and with the diversified base
+# pinned by DiversifyHash (the user, 2026-12-12): two Orchard notes in and two Ironwood notes
+# out. Its keys are the IronwoodJoinSplit's, both incoming viewing keys. An input has Orchard's
+# derivations, the decryption, and DiversifyHash:
+#   - psi and rcm, a BLAKE2b compression each, where the IronwoodJoinSplit's rcm takes two,
+#     with their reductions;
+#   - NoteCommit's chunks and its randomness, the transmission key [ivk] g_d, and the
+#     nullifier with its Poseidon, its fixed-base multiplication, and its addition of the
+#     commitment, as the IronwoodJoinSplit's input has them;
+#   - the shared secret [ivk] epk, KDF^Orchard's BLAKE2b compression, and a ChaCha20 block;
+#   - DiversifyHash of the decrypted diversifier;
+#   - three values as a field element's bits: the encodings of the ephemeral key and of the
+#     shared secret, and the commitment's coordinate in the leaf;
+#   - the leaf's hash, and the path from it in the model's frozen tree.
+# The checks are that ak is not the identity; for each input, the dummy note's condition and
+# that the ephemeral key is a point of the curve and not the identity; the outputs' four
+# points; and each input's canonical rho.
+ORCHARD_TO_IRONWOOD_INPUTS, ORCHARD_TO_IRONWOOD_OUTPUTS = 2, 2
+ORCHARD_TO_IRONWOOD_PARTS = {
+    "keys": IRONWOOD_JOINSPLIT_PARTS["keys"],
+    "second_ivk": IRONWOOD_JOINSPLIT_PARTS["second_ivk"],
+    "input": (
+        ORCHARD_TO_IRONWOOD_INPUTS,
+        ops_sum(
+            (
+                1,
+                {
+                    Op.BLAKE2B: 3,  # psi, rcm, and the ciphertext's key
+                    Op.CHACHA20: 1,
+                    Op.CHUNK: 109,
+                    Op.FIXED_BASE: 2,  # [rcm] R, and the nullifier's
+                    Op.VARIABLE_BASE: 2,  # [ivk] g_d and [ivk] epk
+                    Op.POSEIDON_PALLAS: 1,
+                    Op.ADDITION: 1,  # of cm, in the nullifier
+                    Op.REDUCTION: 2,
+                    Op.RANGE_FIELD: 3,
+                    Op.CIPHERTEXT_LEAF: 1,
+                },
+            ),
+            (1, DIVERSIFY_HASH),
+        ),
+    ),
+    "input_path": (ORCHARD_TO_IRONWOOD_INPUTS, {Op.FROZEN_PATH_BARE: 1}),
+    "rho": (ORCHARD_TO_IRONWOOD_OUTPUTS, HASH_TO_TWIST),
+    "output": (ORCHARD_TO_IRONWOOD_OUTPUTS, IRONWOOD_JOINSPLIT_PARTS["output"][1]),
+    "balance": (1, {Op.RANGE_VALUE: IRONWOOD_RANGED_VALUES}),
+    "checks": (
+        1,
+        {
+            Op.FIELD_MULT: 1
+            + ORCHARD_TO_IRONWOOD_INPUTS * (1 + POINT_CHECK_MULTS + 1)
+            + ORCHARD_TO_IRONWOOD_OUTPUTS * 2 * POINT_CHECK_MULTS,
+            Op.RANGE_FIELD: ORCHARD_TO_IRONWOOD_INPUTS,  # each input's canonical rho
+        },
+    ),
+}
+ORCHARD_TO_IRONWOOD = ops_sum(*ORCHARD_TO_IRONWOOD_PARTS.values())
+ORCHARD_TO_IRONWOOD_PART_NOTES = {
+    "input": {
+        Op.BLAKE2B: r"$\text{ψ}$, $\mathsf{rcm}$, the ciphertext's key, and three for $\mathsf{DiversifyHash}$",
+        Op.FIXED_BASE: r"$\mathsf{NoteCommit}$'s randomness and the nullifier's",
+        Op.VARIABLE_BASE: r"$[\mathsf{ivk}]\, \mathsf{g_d}$ and $[\mathsf{ivk}]\, \mathsf{epk}$",
+        Op.ADDITION: r"of $\mathsf{cm}$ in the nullifier, and in $\mathsf{DiversifyHash}$",
+        Op.FIELD_MULT: r"$\mathsf{DiversifyHash}$'s two maps and isogenies",
+        Op.RANGE_FIELD: r"two points' encodings, and the commitment's coordinate",
+    },
+}
+
+
+def orchard_to_ironwood_part(name, field, hp):
+    """One of the OrchardToIronwood circuit's parts, once, in the unit of `field`'s
+    arithmetization."""
+    return ops_units(ORCHARD_TO_IRONWOOD_PARTS[name][1], field, hp)
+
+
+def orchard_to_ironwood_cost(field, hp):
+    """The OrchardToIronwood circuit in the unit of `field`'s arithmetization."""
+    return ops_units(ORCHARD_TO_IRONWOOD, field, hp)
+
+
+def orchard_to_ironwood_piop(route, hp=HashPolicy.BLAKE3):
+    """The OrchardToIronwood circuit's constraint counts in Kishu."""
+    return ops_kishu(ORCHARD_TO_IRONWOOD, route, hp)[1]
 
 
 def sprout_to_ironwood_piop(route, hp=HashPolicy.BLAKE3):
@@ -5426,6 +5531,11 @@ APPLICATIONS["sapling_to_ironwood"] = {
 }
 PIOP_WORK["sapling_to_ironwood"] = by_statement(sapling_to_ironwood_piop)
 APPLICATION_MULTS["sapling_to_ironwood"] = True
+APPLICATIONS["orchard_to_ironwood"] = {
+    a: {hp: round(orchard_to_ironwood_cost(a, hp)) for hp in statement_policies(a)} for a in ARITHS
+}
+PIOP_WORK["orchard_to_ironwood"] = by_statement(orchard_to_ironwood_piop)
+APPLICATION_MULTS["orchard_to_ironwood"] = True
 # A Bonsai verifier alone, as specified and in its variants: its hashes are the scheme's
 # under every policy.
 for _app, _narrow in BONSAI_VARIANTS.items():
@@ -5473,6 +5583,8 @@ def sized_application(app, a, hp):
         return round(ironwood_joinsplit_cost(a, hp)), work(ironwood_joinsplit_piop(route, hp))
     if app == "sprout_to_ironwood":
         return round(sprout_to_ironwood_cost(a, hp)), work(sprout_to_ironwood_piop(route, hp))
+    if app == "orchard_to_ironwood":
+        return round(orchard_to_ironwood_cost(a, hp)), work(orchard_to_ironwood_piop(route, hp))
     if app == "sapling_to_ironwood":
         return round(sapling_to_ironwood_cost(a, hp)), work(sapling_to_ironwood_piop(route, hp))
     if app in MIGRATIONS:
@@ -7823,6 +7935,7 @@ TANUKI_APP_TITLES = {
     **{app: HINOKI_APP_TITLES[app] for app in ("ironwood_joinsplit", "recovery")},
     "sprout_to_ironwood": "A SproutToIronwood",
     "sapling_to_ironwood": "A SaplingToIronwood",
+    "orchard_to_ironwood": "An OrchardToIronwood",
     **HINOKI_APP_TITLES,
 }
 TANUKI_APPS = tuple(TANUKI_APP_TITLES)
@@ -9918,6 +10031,7 @@ PAGE_APPLICATIONS = (
     ("ironwood_joinsplit", 1),
     ("sprout_to_ironwood", 1),
     ("sapling_to_ironwood", 1),
+    ("orchard_to_ironwood", 1),
     *((app, 1) for app in MIGRATIONS),
     ("qk", 1),
     *((f"leansphincs_{h.value}", 1) for h in LEANSPHINCS_VERIFY),
@@ -14064,6 +14178,32 @@ def define_figures():
             / sapling_ironwood_mults(sapling_ironwood_input, False)
         ),
     )
+    # The OrchardToIronwood circuit by part, in the same digits.
+    for name, notes in ORCHARD_TO_IRONWOOD_PART_NOTES.items():
+        fig(f"orchard_ironwood_ops_{name}", ops_text(ORCHARD_TO_IRONWOOD_PARTS[name][1], notes))
+    orchard_part = lambda name, hp: orchard_to_ironwood_part(name, js_a, hp)
+    for name in ("keys", "second_ivk", "rho", "output", "balance", "checks"):
+        digits = orchard_part(name, HashPolicy.BLAKE3)
+        assert digits == orchard_part(name, LEVEL3_BLAKE2B)  # no hash of the tree's in them
+        fig(f"orchard_ironwood_{name}_digits", fmt(round(digits)))
+    for tag, hp in (("", HashPolicy.BLAKE3), ("level3_", LEVEL3_BLAKE2B)):
+        orchard_total = orchard_to_ironwood_cost(js_a, hp)
+        assert (
+            abs(
+                orchard_total
+                - sum(
+                    times * orchard_part(name, hp)
+                    for name, (times, _) in ORCHARD_TO_IRONWOOD_PARTS.items()
+                )
+            )
+            < 1e-6
+        )
+        fig(f"orchard_ironwood_{tag}input_digits", fmt(round(orchard_part("input", hp))))
+        fig(f"orchard_ironwood_{tag}path_digits", fmt(round(orchard_part("input_path", hp))))
+        fig(f"orchard_ironwood_{tag}total_digits", fmt(round(orchard_total)))
+        fig(f"orchard_ironwood_{tag}over_ijs_pct", round(100 * orchard_total / APP[js][js_a][hp]))
+    fig("orchard_ironwood_check_mults", ORCHARD_TO_IRONWOOD_PARTS["checks"][1][Op.FIELD_MULT])
+    fig("diversify_hash_map_mults", DIVERSIFY_HASH_MAP_MULTS)
     fig(
         "ciphertext_leaf_blake3_calls",
         NUMBER_WORDS[study_calls(HashPolicy.BLAKE3, "ciphertext_leaf")],
@@ -16507,6 +16647,7 @@ PROSE_FILES = (
     "statement-ironwood-joinsplit.md",
     "statement-sprout-recovery.md",
     "statement-sapling-recovery.md",
+    "statement-orchard-recovery.md",
     "../book/src/proof-systems.md",
 )
 # Tracked files that cite revisions and carry no figures.

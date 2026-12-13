@@ -11,9 +11,10 @@ Recovery Statement, with those derivations. Whether it must also decrypt each no
 the [SaplingToIronwood statement](statement-sapling-recovery.md) does, is not decided, and both
 forms are given here.
 
-This page gives a first draft, from the study's working notes. It is not a specification, the model
-does not price it yet, and nothing about it has been proved. [What is not
-settled](#what-is-not-settled) lists the points that are open.
+This page gives a first draft, from the study's working notes. It is not a specification, and
+nothing about it has been proved. [What the model charges](#what-the-model-charges) is a first count
+of the form with the ciphertext. [What is not settled](#what-is-not-settled) lists the points that
+are open.
 
 ## The statement, by the derivations alone
 
@@ -150,6 +151,45 @@ reject](statement-sapling-recovery.md#notes-that-a-receiver-would-reject). Compu
 secret as $[\mathsf{esk}]\, \mathsf{pk_d}$ without this check does not work: the shared secret
 becomes free.
 
+## What the model charges
+
+The model counts the form with the ciphertext, with the diversified base pinned by the diversifier,
+from its operations, as it counts the
+[IronwoodJoinSplit](statement-ironwood-joinsplit.md#what-the-model-charges). The table below is in
+the same digits: Kishu's as its one proof has it, with multiplications
+by <!--fig:ijs_kishu_route-->fingerprint<!--/fig-->. The floors differ in the hash of the rehashed
+tree alone.
+
+| Part | Operations | Digits, 170 bits | Digits, 147 bits |
+|---|---|---|---|
+| The keys, once | <!--fig:ijs_ops_keys-->four BLAKE2b compressions ($\mathsf{H^{ask}}$, $\mathsf{H^{nk}}$, $\mathsf{H^{rivk\_legacy}}$, $\mathsf{H^{rivk\_int}}$); 51 Sinsemilla chunks; two fixed-base multiplications ($[\mathsf{ask}]\, \mathcal{G}$ and $\mathsf{Commit^{ivk}}$'s randomness); four reductions of hash outputs<!--/fig--> | <!--fig:orchard_ironwood_keys_digits-->232,990<!--/fig--> | the same |
+| The second incoming viewing key | <!--fig:ijs_ops_second_ivk-->one fixed-base multiplication<!--/fig--> | <!--fig:orchard_ironwood_second_ivk_digits-->17,272<!--/fig--> | the same |
+| An input, but for its path (each of two) | <!--fig:orchard_ironwood_ops_input-->six BLAKE2b compressions ($\text{ψ}$, $\mathsf{rcm}$, the ciphertext's key, and three for $\mathsf{DiversifyHash}$); one ChaCha20 block; 109 Sinsemilla chunks; two fixed-base multiplications ($\mathsf{NoteCommit}$'s randomness and the nullifier's); two variable-base multiplications ($[\mathsf{ivk}]\, \mathsf{g_d}$ and $[\mathsf{ivk}]\, \mathsf{epk}$); one Poseidon over Pallas's base field, the nullifier's; two complete additions (of $\mathsf{cm}$ in the nullifier, and in $\mathsf{DiversifyHash}$); four reductions of hash outputs; 106 other multiplications over Pallas's base field ($\mathsf{DiversifyHash}$'s two maps and isogenies); three field elements' bits (two points' encodings, and the commitment's coordinate); one hash of the leaf<!--/fig--> | <!--fig:orchard_ironwood_level3_input_digits-->757,064<!--/fig--> | <!--fig:orchard_ironwood_input_digits-->713,912<!--/fig--> |
+| An input's path (each of two) | <!--fig:sprout_ironwood_tree_height-->27<!--/fig--> levels of a tree that takes no more notes, from the leaf's hash | <!--fig:orchard_ironwood_level3_path_digits-->499,440<!--/fig--> | <!--fig:orchard_ironwood_path_digits-->158,993<!--/fig--> |
+| An output's $\text{ρ}$ (each of two) | two BLAKE2b compressions and a reduction, for the hash to the field; and <!--fig:sprout_ironwood_rho_mults-->50<!--/fig--> field multiplications, for the map and the isogeny | <!--fig:orchard_ironwood_rho_digits-->81,973<!--/fig--> | the same |
+| An output (each of two) | <!--fig:ijs_ops_output-->three BLAKE2b compressions ($\text{ψ}$, and two for $\mathsf{rcm}$); 109 Sinsemilla chunks; one fixed-base multiplication ($\mathsf{NoteCommit}$'s randomness); two reductions of hash outputs<!--/fig--> | <!--fig:orchard_ironwood_output_digits-->223,242<!--/fig--> | the same |
+| Balance | a range check of each of the five values | <!--fig:orchard_ironwood_balance_digits-->110<!--/fig--> | the same |
+| Dummy inputs, points of the curve, and canonical $\text{ρ}$ | <!--fig:orchard_ironwood_check_mults-->23<!--/fig--> field multiplications: one for $\mathsf{ak}$, five for each input's path and ephemeral key, and three for each of the outputs' four points; and a range check of each input's $\text{ρ}$ | <!--fig:orchard_ironwood_checks_digits-->2,125<!--/fig--> | the same |
+| **Total** | | <!--fig:orchard_ironwood_level3_total_digits-->3,375,934<!--/fig--> | <!--fig:orchard_ironwood_total_digits-->2,608,736<!--/fig--> |
+
+That is <!--fig:orchard_ironwood_level3_over_ijs_pct-->84<!--/fig-->% of the IronwoodJoinSplit's
+digits at the 170-bit floor, and <!--fig:orchard_ironwood_over_ijs_pct-->116<!--/fig-->% at the
+147-bit floor.
+
+The counts are first ones, and several rest on choices that are not final:
+
+- **The form by the derivations alone** is not counted. It is this circuit without the shared
+  secret, the ciphertext's key, the ChaCha20 block, $\mathsf{DiversifyHash}$, and the leaf's
+  ciphertext.
+- **$\mathsf{DiversifyHash}$** is three BLAKE2b compressions and two reductions for its hash to the
+  field, and <!--fig:diversify_hash_map_mults-->52<!--/fig--> field multiplications for each of its
+  two maps with their isogenies, a count by hand that is taken from the [hash to the
+  twist](output-rho.md)'s. No gadget for it has been written.
+- **The ChaCha20 block**, **the leaf's hash**, and **the path** are as on the
+  [SaplingToIronwood statement's page](statement-sapling-recovery.md#what-the-model-charges).
+- **Not counted**: a point's encoding beyond its coordinate's bits, which is the sign of its other
+  coordinate.
+
 ## What is not settled
 
 - **Whether Orchard takes the ciphertext check.** The working position leans to it, unless an
@@ -174,9 +214,6 @@ becomes free.
   be checked for notes that the Orchard circuit made.
 - **The argument.** It is to have the shape of ZIP 2005's informal argument for the binding of note
   commitments. Before any argument, more attempts to break the mechanism.
-- **Cost.** First estimates by hand in Kishu, for two inputs and two outputs: about the
-  IronwoodJoinSplit's cost by the derivations alone, and about a million digits an input more with
-  the ciphertext, before the diversified base is pinned. The model has no ChaCha20 block yet.
 
 ## References
 
