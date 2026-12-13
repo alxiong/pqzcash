@@ -3909,7 +3909,8 @@ def and_logic_widths(field):
 
 def ops_kishu(part, route, hp):
     """A part's digits and constraint counts in Kishu, by multiplication route, with its
-    paths at the study's hash under `hp`."""
+    paths at the trees' hash for `hp`."""
+    hp = tree_policy(hp)
     field = KISHU_ARITH[route]
     widths = curve_counts("fixed_base_full", route)[1]
     # A multiplication over Jubjub's base field is priced as one over Pallas's: each is the
@@ -3955,6 +3956,20 @@ def ops_kishu(part, route, hp):
     return digits, piop
 
 
+# The hash of a rehashed commitment tree of an existing pool, which the statements' circuits
+# open paths in, is BLAKE3 at every security level (the user, 2026-12-13). A longer digest
+# would protect nothing that the leaves can use: a leaf is a note commitment of 256 bits or of
+# a field element, so the pools' own collision resistance is already bounded there. And every
+# hash in the trees is keyed by its pool, its layer, and its position, so the number of
+# targets is not multiplied across positions. The transcript's hash is still
+# the level's, so the proof system is the same as for any other statement. The arithmetic
+# hash stays an option where a field has one.
+def tree_policy(hp):
+    """The policy under which a circuit's commitment trees are hashed, for a configuration
+    priced under `hp`."""
+    return hp if hp in HASH_POLICIES else HashPolicy.BLAKE3
+
+
 def jubjub_mult(field):
     """A multiplication over Jubjub's base field in `field`'s unit, off Kishu. Where Pallas's
     field is emulated, Jubjub's costs the same. Over Pasta, Pallas's field is the circuit's
@@ -3964,7 +3979,9 @@ def jubjub_mult(field):
 
 
 def ops_units(part, field, hp):
-    """A part's cost in the unit of `field`'s arithmetization, with its paths under `hp`."""
+    """A part's cost in the unit of `field`'s arithmetization, with its paths at the trees'
+    hash for `hp`."""
+    hp = tree_policy(hp)
     if field in KISHU_ARITHS:
         return ops_kishu(part, kishu_route(field), hp)[0]
     fixed = part.get(Op.FIXED_BASE, 0) + part.get(Op.FIXED_BASE_JUBJUB, 0)
@@ -14209,22 +14226,13 @@ def define_figures():
         "ciphertext_leaf_blake3_calls",
         NUMBER_WORDS[study_calls(HashPolicy.BLAKE3, "ciphertext_leaf")],
     )
-    fig(
-        "ciphertext_leaf_blake2b_calls",
-        NUMBER_WORDS[study_calls(LEVEL3_BLAKE2B, "ciphertext_leaf")],
-    )
     fig("sapling_ironwood_check_mults", SAPLING_TO_IRONWOOD_PARTS["checks"][1][Op.FIELD_MULT])
     fig("sapling_ironwood_chacha20_digits", fmt(CHACHA20_BITS))
     fig("sapling_ironwood_blake2s_digits", fmt(BLAKE2S_BITS))
     guard(
-        "sapling_to_ironwood_larger_147",
-        "in Kishu's digits the SaplingToIronwood circuit is larger than the IronwoodJoinSplit at the 147-bit floor",
+        "sapling_to_ironwood_larger",
+        "in Kishu's digits the SaplingToIronwood circuit is larger than the IronwoodJoinSplit",
         sapling_to_ironwood_cost(js_a, HashPolicy.BLAKE3) > APP[js][js_a][HashPolicy.BLAKE3],
-    )
-    guard(
-        "sapling_to_ironwood_smaller_170",
-        "in Kishu's digits the SaplingToIronwood circuit is smaller than the IronwoodJoinSplit at the 170-bit floor",
-        sapling_to_ironwood_cost(js_a, LEVEL3_BLAKE2B) < APP[js][js_a][LEVEL3_BLAKE2B],
     )
     guard(
         "sapling_input_variable_base_most",

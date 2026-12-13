@@ -153,24 +153,23 @@ Sinsemilla's part of the commitment.
 The model counts the circuit from its operations, as it counts the
 [IronwoodJoinSplit](statement-ironwood-joinsplit.md#what-the-model-charges). The table below is in
 the same digits: Kishu's as its one proof has it, with multiplications
-by <!--fig:ijs_kishu_route-->fingerprint<!--/fig-->. The floors differ in the hash of the rehashed
-tree alone.
+by <!--fig:ijs_kishu_route-->fingerprint<!--/fig-->. It is the same at every [security
+floor](security-floors.md), since the [rehashed trees' hash](commitment-tree-hash.md) is BLAKE3 at
+each.
 
-| Part | Operations | Digits, 170 bits | Digits, 147 bits |
-|---|---|---|---|
-| The keys, once | <!--fig:ijs_ops_keys-->four BLAKE2b compressions ($\mathsf{H^{ask}}$, $\mathsf{H^{nk}}$, $\mathsf{H^{rivk\_legacy}}$, $\mathsf{H^{rivk\_int}}$); 51 Sinsemilla chunks; two fixed-base multiplications ($[\mathsf{ask}]\, \mathcal{G}$ and $\mathsf{Commit^{ivk}}$'s randomness); four reductions of hash outputs<!--/fig--> | <!--fig:orchard_ironwood_keys_digits-->232,990<!--/fig--> | the same |
-| The second incoming viewing key | <!--fig:ijs_ops_second_ivk-->one fixed-base multiplication<!--/fig--> | <!--fig:orchard_ironwood_second_ivk_digits-->17,272<!--/fig--> | the same |
-| An input, but for its path (each of two) | <!--fig:orchard_ironwood_ops_input-->six BLAKE2b compressions ($\text{ψ}$, $\mathsf{rcm}$, the ciphertext's key, and three for $\mathsf{DiversifyHash}$); one ChaCha20 block; 109 Sinsemilla chunks; two fixed-base multiplications ($\mathsf{NoteCommit}$'s randomness and the nullifier's); two variable-base multiplications ($[\mathsf{ivk}]\, \mathsf{g_d}$ and $[\mathsf{ivk}]\, \mathsf{epk}$); one Poseidon over Pallas's base field, the nullifier's; two complete additions (of $\mathsf{cm}$ in the nullifier, and in $\mathsf{DiversifyHash}$); four reductions of hash outputs; 106 other multiplications over Pallas's base field ($\mathsf{DiversifyHash}$'s two maps and isogenies); three field elements' bits (two points' encodings, and the commitment's coordinate); one hash of the leaf<!--/fig--> | <!--fig:orchard_ironwood_level3_input_digits-->757,064<!--/fig--> | <!--fig:orchard_ironwood_input_digits-->713,912<!--/fig--> |
-| An input's path (each of two) | <!--fig:sprout_ironwood_tree_height-->27<!--/fig--> levels of a tree that takes no more notes, from the leaf's hash | <!--fig:orchard_ironwood_level3_path_digits-->499,440<!--/fig--> | <!--fig:orchard_ironwood_path_digits-->158,993<!--/fig--> |
-| An output's $\text{ρ}$ (each of two) | two BLAKE2b compressions and a reduction, for the hash to the field; and <!--fig:sprout_ironwood_rho_mults-->42<!--/fig--> field multiplications, for the map and the isogeny | <!--fig:orchard_ironwood_rho_digits-->81,293<!--/fig--> | the same |
-| An output (each of two) | <!--fig:ijs_ops_output-->three BLAKE2b compressions ($\text{ψ}$, and two for $\mathsf{rcm}$); 109 Sinsemilla chunks; one fixed-base multiplication ($\mathsf{NoteCommit}$'s randomness); two reductions of hash outputs<!--/fig--> | <!--fig:orchard_ironwood_output_digits-->223,242<!--/fig--> | the same |
-| Balance | a range check of each of the five values | <!--fig:orchard_ironwood_balance_digits-->110<!--/fig--> | the same |
-| Dummy inputs, points of the curve, and canonical $\text{ρ}$ | <!--fig:orchard_ironwood_check_mults-->23<!--/fig--> field multiplications: one for $\mathsf{ak}$, five for each input's path and ephemeral key, and three for each of the outputs' four points; and a range check of each input's $\text{ρ}$ | <!--fig:orchard_ironwood_checks_digits-->2,125<!--/fig--> | the same |
-| **Total** | | <!--fig:orchard_ironwood_level3_total_digits-->3,374,574<!--/fig--> | <!--fig:orchard_ironwood_total_digits-->2,607,376<!--/fig--> |
+| Part | Operations | Digits |
+|---|---|---|
+| The keys, once | <!--fig:ijs_ops_keys-->four BLAKE2b compressions ($\mathsf{H^{ask}}$, $\mathsf{H^{nk}}$, $\mathsf{H^{rivk\_legacy}}$, $\mathsf{H^{rivk\_int}}$); 51 Sinsemilla chunks; two fixed-base multiplications ($[\mathsf{ask}]\, \mathcal{G}$ and $\mathsf{Commit^{ivk}}$'s randomness); four reductions of hash outputs<!--/fig--> | <!--fig:orchard_ironwood_keys_digits-->232,990<!--/fig--> |
+| The second incoming viewing key | <!--fig:ijs_ops_second_ivk-->one fixed-base multiplication<!--/fig--> | <!--fig:orchard_ironwood_second_ivk_digits-->17,272<!--/fig--> |
+| An input, but for its path (each of two) | <!--fig:orchard_ironwood_ops_input-->six BLAKE2b compressions ($\text{ψ}$, $\mathsf{rcm}$, the ciphertext's key, and three for $\mathsf{DiversifyHash}$); one ChaCha20 block; 109 Sinsemilla chunks; two fixed-base multiplications ($\mathsf{NoteCommit}$'s randomness and the nullifier's); two variable-base multiplications ($[\mathsf{ivk}]\, \mathsf{g_d}$ and $[\mathsf{ivk}]\, \mathsf{epk}$); one Poseidon over Pallas's base field, the nullifier's; two complete additions (of $\mathsf{cm}$ in the nullifier, and in $\mathsf{DiversifyHash}$); four reductions of hash outputs; 106 other multiplications over Pallas's base field ($\mathsf{DiversifyHash}$'s two maps and isogenies); three field elements' bits (two points' encodings, and the commitment's coordinate); one hash of the leaf<!--/fig--> | <!--fig:orchard_ironwood_input_digits-->713,912<!--/fig--> |
+| An input's path (each of two) | <!--fig:sprout_ironwood_tree_height-->27<!--/fig--> levels of a tree that takes no more notes, from the leaf's hash | <!--fig:orchard_ironwood_path_digits-->158,993<!--/fig--> |
+| An output's $\text{ρ}$ (each of two) | two BLAKE2b compressions and a reduction, for the hash to the field; and <!--fig:sprout_ironwood_rho_mults-->42<!--/fig--> field multiplications, for the map and the isogeny | <!--fig:orchard_ironwood_rho_digits-->81,293<!--/fig--> |
+| An output (each of two) | <!--fig:ijs_ops_output-->three BLAKE2b compressions ($\text{ψ}$, and two for $\mathsf{rcm}$); 109 Sinsemilla chunks; one fixed-base multiplication ($\mathsf{NoteCommit}$'s randomness); two reductions of hash outputs<!--/fig--> | <!--fig:orchard_ironwood_output_digits-->223,242<!--/fig--> |
+| Balance | a range check of each of the five values | <!--fig:orchard_ironwood_balance_digits-->110<!--/fig--> |
+| Dummy inputs, points of the curve, and canonical $\text{ρ}$ | <!--fig:orchard_ironwood_check_mults-->23<!--/fig--> field multiplications: one for $\mathsf{ak}$, five for each input's path and ephemeral key, and three for each of the outputs' four points; and a range check of each input's $\text{ρ}$ | <!--fig:orchard_ironwood_checks_digits-->2,125<!--/fig--> |
+| **Total** | | <!--fig:orchard_ironwood_total_digits-->2,607,376<!--/fig--> |
 
-That is <!--fig:orchard_ironwood_level3_over_ijs_pct-->84<!--/fig-->% of the IronwoodJoinSplit's
-digits at the 170-bit floor, and <!--fig:orchard_ironwood_over_ijs_pct-->116<!--/fig-->% at the
-147-bit floor.
+That is <!--fig:orchard_ironwood_over_ijs_pct-->116<!--/fig-->% of the IronwoodJoinSplit's digits.
 
 The counts are first ones, and several rest on choices that are not final:
 

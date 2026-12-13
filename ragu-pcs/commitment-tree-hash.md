@@ -19,28 +19,41 @@ implemented as follows: immediately preceding the upgrade, nodes maintain a para
 Ironwood-pool commitment tree using the new hash. That allows them to immediately switch over to
 this rehashed tree at activation of the interim PQ shielded protocol.
 
-The Merkle tree hash is expected to be BLAKE3 or BLAKE2b-384. BLAKE3 is a candidate because it is
-the most efficient well-trusted hash function to prove in a circuit. BLAKE2b-384 is a candidate
-because it is one of the most circuit-efficient 384-bit hashes. Both support keyed hashing or
-personalization with no additional compressions, allowing unique addressing of each hash.
+The Merkle tree hash is BLAKE3, at every security level. It is the most efficient well-trusted hash
+function to prove in a circuit, and its keyed mode takes a key with no additional compression,
+which allows unique addressing of each hash.
 
-Let $\ell^{\mathsf{pool}}_{\mathsf{MerkleRehash}}$ be the length in bits of the output of the chosen
-hash: 256 for BLAKE3 or 384 for BLAKE2b-384. Define
-$\mathsf{MerkleRehashNode^{pool}} = \mathbb{B}^{{\kern-0.1em\tiny\mathbb{Y}}[\ell^{\mathsf{pool}}_{\mathsf{MerkleRehash}} / 8]}$.
+A hash with a longer digest, such as BLAKE2b-384, was considered for the higher security levels
+and is not used, for two reasons.
+
+- **A longer digest would protect nothing that the leaves can use.** A leaf is a note commitment,
+  or is made from one, and a note commitment of these pools is 256 bits or one field element. So a
+  pool's resistance to collisions is bounded at about 128 bits by its commitments, and by its
+  nullifiers, whatever the tree's hash.
+- **Every hash in the trees has an address of its own**: its pool, its layer, and its position, in
+  the key. So the number of targets is not multiplied across positions: an attack on one hash is no
+  easier for there being many hashes in the trees. That is why they are addressed so.
+
+This holds for the Ironwood pool's tree as well, though that tree still grows. Its leaves are note
+commitments of one field element, and the statements cannot make a note commitment longer. A hash
+added later has a position of its own, as every other has.
+
+The hash of a proof's transcript is not affected: it is still chosen by the security level, so the
+proof system is the same for these statements as for any other.
+
+Define $\mathsf{MerkleRehashNode^{pool}} = \mathbb{B}^{{\kern-0.1em\tiny\mathbb{Y}}[32]}$.
 
 The type of a leaf is chosen by the pool-specific statement, and is assumed to be a byte sequence.
-If it is shorter than $\ell^{\mathsf{pool}}_{\mathsf{MerkleRehash}} / 8$ bytes, it is padded to that
-length with zero bytes.
 
 We assume that $\mathsf{MerkleRehashDepth^{pool}} \leq 32$ for all pools, and so a 32-bit position
 is sufficient to address all leaves.
 
-If BLAKE3 is chosen as the commitment tree hash, it will be used as follows:
+It is used as follows:
 
 $$
 \mathsf{MerkleRehash^{pool}}(l, \mathsf{pos}, \mathsf{input}) =
     \textsf{BLAKE3.keyed\_hash}(\texttt{“Zcash ZIP XXXX ”} \;||\; \mathsf{poolid} \;||\;
-      \mathsf{I2LEOSP}_{32}(l) \;||\; \mathsf{I2LEOSP}_{32}(\mathsf{pos}), \mathsf{input}, \ell^{\mathsf{pool}}_{\mathsf{MerkleRehash}} / 8)
+      \mathsf{I2LEOSP}_{32}(l) \;||\; \mathsf{I2LEOSP}_{32}(\mathsf{pos}), \mathsf{input}, 32)
 $$
 
 where:
@@ -63,8 +76,3 @@ Note: $l$ is not the layer number as defined in §3.8 ‘Note Commitment Trees�
 from $0$ at the root. It is $\mathsf{MerkleRehashDepth^{pool}} - 1 - \mathsf{layer}$, which is
 the same encoding convention used in Sapling, Orchard, and Ironwood's original note commitment
 trees.
-
-If BLAKE2b-384 is chosen, the personalization string
-$\texttt{“ZIPXXXX”} \;||\; \mathsf{truncate}_4(\mathsf{poolid}) \;||\; [l] \;||\; \mathsf{I2LEOSP}_{32}(\mathsf{pos})$
-will be used instead of a keyed hash. ($l$ is guaranteed to fit into one byte, since
-$\mathsf{MerkleRehashDepth^{pool}} \leq 32$.)

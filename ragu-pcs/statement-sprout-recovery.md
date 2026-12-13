@@ -19,9 +19,7 @@ The Sprout pool was *closed to note creation* at NU7, which disallowed version 4
 [\[ZIP-2003\]](#ref-zip2003), the last format that could hold a JoinSplit. So its note commitment
 tree is static, and no JoinSplit proof is accepted any longer. It is
 [rehashed once](commitment-tree-hash.md). A leaf of the rehashed tree holds a 32-byte note
-commitment alone, since the statement reads nothing of a Sprout note's ciphertext. If a
-384-bit hash is chosen, the note commitment is zero-padded to 48 bytes in each Merkle tree
-leaf.
+commitment alone, since the statement reads nothing of a Sprout note's ciphertext.
 
 ## The statement
 
@@ -118,22 +116,21 @@ bind the note. This one does not.
 The model counts the circuit from its operations, as it counts the
 [IronwoodJoinSplit](statement-ironwood-joinsplit.md#what-the-model-charges). The table below is in
 the same digits: Kishu's as its one proof has it, with multiplications
-by <!--fig:ijs_kishu_route-->fingerprint<!--/fig-->. The floors differ in the hash of the
-rehashed tree alone.
+by <!--fig:ijs_kishu_route-->fingerprint<!--/fig-->. It is the same at every [security
+floor](security-floors.md), since the [rehashed trees' hash](commitment-tree-hash.md) is BLAKE3 at
+each.
 
-| Part | Operations | Digits, 170 bits | Digits, 147 bits |
-|---|---|---|---|
-| An input, but for its path (each of two) | <!--fig:sprout_ironwood_ops_input-->four SHA-256 compressions ($\mathsf{PRF^{addr}}$, $\mathsf{PRF^{nfSprout}}$, and two for $\mathsf{NoteCommit^{Sprout}}$)<!--/fig--> | <!--fig:sprout_ironwood_input_digits-->60,640<!--/fig--> | the same |
-| An input's path (each of two) | <!--fig:sprout_ironwood_tree_height-->27<!--/fig--> levels of a tree that takes no more notes, from a leaf that is not hashed | <!--fig:sprout_ironwood_level3_path_digits-->499,440<!--/fig--> | <!--fig:sprout_ironwood_path_digits-->158,993<!--/fig--> |
-| An output's $\text{ρ}$ (each of two) | two BLAKE2b compressions and a reduction, for the hash to the field; and <!--fig:sprout_ironwood_rho_mults-->42<!--/fig--> field multiplications, for the map and the isogeny | <!--fig:sprout_ironwood_rho_digits-->81,293<!--/fig--> | the same |
-| An output (each of two) | <!--fig:ijs_ops_output-->three BLAKE2b compressions ($\text{ψ}$, and two for $\mathsf{rcm}$); 109 Sinsemilla chunks; one fixed-base multiplication ($\mathsf{NoteCommit}$'s randomness); two reductions of hash outputs<!--/fig--> | <!--fig:sprout_ironwood_output_digits-->223,242<!--/fig--> | the same |
-| Balance | a range check of each of the five values | <!--fig:sprout_ironwood_balance_digits-->110<!--/fig--> | the same |
-| Dummy inputs and points of the curve | <!--fig:sprout_ironwood_check_mults-->14<!--/fig--> field multiplications: one for each input's path, and three for each of four points | <!--fig:sprout_ironwood_checks_digits-->1,190<!--/fig--> | the same |
-| **Total** | | <!--fig:sprout_ironwood_level3_total_digits-->1,730,530<!--/fig--> | <!--fig:sprout_ironwood_total_digits-->1,049,636<!--/fig--> |
+| Part | Operations | Digits |
+|---|---|---|
+| An input, but for its path (each of two) | <!--fig:sprout_ironwood_ops_input-->four SHA-256 compressions ($\mathsf{PRF^{addr}}$, $\mathsf{PRF^{nfSprout}}$, and two for $\mathsf{NoteCommit^{Sprout}}$)<!--/fig--> | <!--fig:sprout_ironwood_input_digits-->60,640<!--/fig--> |
+| An input's path (each of two) | <!--fig:sprout_ironwood_tree_height-->27<!--/fig--> levels of a tree that takes no more notes, from a leaf that is not hashed | <!--fig:sprout_ironwood_path_digits-->158,993<!--/fig--> |
+| An output's $\text{ρ}$ (each of two) | two BLAKE2b compressions and a reduction, for the hash to the field; and <!--fig:sprout_ironwood_rho_mults-->42<!--/fig--> field multiplications, for the map and the isogeny | <!--fig:sprout_ironwood_rho_digits-->81,293<!--/fig--> |
+| An output (each of two) | <!--fig:ijs_ops_output-->three BLAKE2b compressions ($\text{ψ}$, and two for $\mathsf{rcm}$); 109 Sinsemilla chunks; one fixed-base multiplication ($\mathsf{NoteCommit}$'s randomness); two reductions of hash outputs<!--/fig--> | <!--fig:sprout_ironwood_output_digits-->223,242<!--/fig--> |
+| Balance | a range check of each of the five values | <!--fig:sprout_ironwood_balance_digits-->110<!--/fig--> |
+| Dummy inputs and points of the curve | <!--fig:sprout_ironwood_check_mults-->14<!--/fig--> field multiplications: one for each input's path, and three for each of four points | <!--fig:sprout_ironwood_checks_digits-->1,190<!--/fig--> |
+| **Total** | | <!--fig:sprout_ironwood_total_digits-->1,049,636<!--/fig--> |
 
-That is <!--fig:sprout_ironwood_level3_over_ijs_pct-->43<!--/fig-->% of the IronwoodJoinSplit's
-digits at the 170-bit floor, and <!--fig:sprout_ironwood_over_ijs_pct-->47<!--/fig-->% at the
-147-bit floor.
+That is <!--fig:sprout_ironwood_over_ijs_pct-->47<!--/fig-->% of the IronwoodJoinSplit's digits.
 
 Three of these charges are not final:
 

@@ -232,25 +232,24 @@ was in the pool from the time the note was made.
 The model counts the circuit from its operations, as it counts the
 [IronwoodJoinSplit](statement-ironwood-joinsplit.md#what-the-model-charges). The table below is in
 the same digits: Kishu's as its one proof has it, with multiplications
-by <!--fig:ijs_kishu_route-->fingerprint<!--/fig-->. The floors differ in the hash of the rehashed
-tree alone.
+by <!--fig:ijs_kishu_route-->fingerprint<!--/fig-->. It is the same at every [security
+floor](security-floors.md), since the [rehashed trees' hash](commitment-tree-hash.md) is BLAKE3 at
+each.
 
-| Part | Operations | Digits, 170 bits | Digits, 147 bits |
-|---|---|---|---|
-| The keys, once | <!--fig:sapling_ironwood_ops_keys-->four BLAKE2b compressions (two for $I$, and one for each child scalar); one BLAKE2s compression ($\mathsf{CRH^{ivk}}$); two reductions of hash outputs; two fixed-base multiplications on Jubjub ($[\mathsf{ask}]\, \mathcal{G}$ and $[\mathsf{nsk}]\, \mathcal{H}$); two other multiplications over Jubjub's base field; two field elements' bits (the encodings of $\mathsf{ak}$ and $\mathsf{nk}$)<!--/fig--> | <!--fig:sapling_ironwood_keys_digits-->223,255<!--/fig--> | the same |
-| An input, but for its path (each of two) | <!--fig:sapling_ironwood_ops_input-->two BLAKE2b compressions ($\mathsf{KDF^{Sapling}}$, and $\mathsf{rcm}$'s); two BLAKE2s compressions ($\mathsf{DiversifyHash}$'s and the nullifier's); one ChaCha20 block; one reduction of a hash output; one fixed-base multiplication on Jubjub ($\mathsf{NoteCommit}$'s randomness); two variable-base multiplications on Jubjub ($[\mathsf{ivk}]\, \mathsf{epk}$ and $[\mathsf{ivk}]\, \mathsf{g_d}$); 194 Pedersen chunks ($\mathsf{NoteCommit}$'s); 17 single additions on Jubjub; six single doublings on Jubjub; 19 other multiplications over Jubjub's base field; seven field elements' bits (six points' encodings or decodings, and the commitment's coordinate); one hash of the leaf<!--/fig--> | <!--fig:sapling_ironwood_level3_input_digits-->879,423<!--/fig--> | <!--fig:sapling_ironwood_input_digits-->836,271<!--/fig--> |
-| An input's path (each of two) | <!--fig:sprout_ironwood_tree_height-->27<!--/fig--> levels of a tree that takes no more notes, from the leaf's hash | <!--fig:sapling_ironwood_level3_path_digits-->499,440<!--/fig--> | <!--fig:sapling_ironwood_path_digits-->158,993<!--/fig--> |
-| An output's $\text{ρ}$ (each of two) | two BLAKE2b compressions and a reduction, for the hash to the field; and <!--fig:sprout_ironwood_rho_mults-->42<!--/fig--> field multiplications, for the map and the isogeny | <!--fig:sapling_ironwood_rho_digits-->81,293<!--/fig--> | the same |
-| An output (each of two) | <!--fig:ijs_ops_output-->three BLAKE2b compressions ($\text{ψ}$, and two for $\mathsf{rcm}$); 109 Sinsemilla chunks; one fixed-base multiplication ($\mathsf{NoteCommit}$'s randomness); two reductions of hash outputs<!--/fig--> | <!--fig:sapling_ironwood_output_digits-->223,242<!--/fig--> | the same |
-| Balance | a range check of each of the five values | <!--fig:sapling_ironwood_balance_digits-->110<!--/fig--> | the same |
-| Points of the curve | <!--fig:sapling_ironwood_check_mults-->12<!--/fig--> field multiplications, three for each of the outputs' four points | <!--fig:sapling_ironwood_checks_digits-->1,020<!--/fig--> | the same |
-| **Total** | | <!--fig:sapling_ironwood_level3_total_digits-->3,591,181<!--/fig--> | <!--fig:sapling_ironwood_total_digits-->2,823,983<!--/fig--> |
+| Part | Operations | Digits |
+|---|---|---|
+| The keys, once | <!--fig:sapling_ironwood_ops_keys-->four BLAKE2b compressions (two for $I$, and one for each child scalar); one BLAKE2s compression ($\mathsf{CRH^{ivk}}$); two reductions of hash outputs; two fixed-base multiplications on Jubjub ($[\mathsf{ask}]\, \mathcal{G}$ and $[\mathsf{nsk}]\, \mathcal{H}$); two other multiplications over Jubjub's base field; two field elements' bits (the encodings of $\mathsf{ak}$ and $\mathsf{nk}$)<!--/fig--> | <!--fig:sapling_ironwood_keys_digits-->223,255<!--/fig--> |
+| An input, but for its path (each of two) | <!--fig:sapling_ironwood_ops_input-->two BLAKE2b compressions ($\mathsf{KDF^{Sapling}}$, and $\mathsf{rcm}$'s); two BLAKE2s compressions ($\mathsf{DiversifyHash}$'s and the nullifier's); one ChaCha20 block; one reduction of a hash output; one fixed-base multiplication on Jubjub ($\mathsf{NoteCommit}$'s randomness); two variable-base multiplications on Jubjub ($[\mathsf{ivk}]\, \mathsf{epk}$ and $[\mathsf{ivk}]\, \mathsf{g_d}$); 194 Pedersen chunks ($\mathsf{NoteCommit}$'s); 17 single additions on Jubjub; six single doublings on Jubjub; 19 other multiplications over Jubjub's base field; seven field elements' bits (six points' encodings or decodings, and the commitment's coordinate); one hash of the leaf<!--/fig--> | <!--fig:sapling_ironwood_input_digits-->836,271<!--/fig--> |
+| An input's path (each of two) | <!--fig:sprout_ironwood_tree_height-->27<!--/fig--> levels of a tree that takes no more notes, from the leaf's hash | <!--fig:sapling_ironwood_path_digits-->158,993<!--/fig--> |
+| An output's $\text{ρ}$ (each of two) | two BLAKE2b compressions and a reduction, for the hash to the field; and <!--fig:sprout_ironwood_rho_mults-->42<!--/fig--> field multiplications, for the map and the isogeny | <!--fig:sapling_ironwood_rho_digits-->81,293<!--/fig--> |
+| An output (each of two) | <!--fig:ijs_ops_output-->three BLAKE2b compressions ($\text{ψ}$, and two for $\mathsf{rcm}$); 109 Sinsemilla chunks; one fixed-base multiplication ($\mathsf{NoteCommit}$'s randomness); two reductions of hash outputs<!--/fig--> | <!--fig:sapling_ironwood_output_digits-->223,242<!--/fig--> |
+| Balance | a range check of each of the five values | <!--fig:sapling_ironwood_balance_digits-->110<!--/fig--> |
+| Points of the curve | <!--fig:sapling_ironwood_check_mults-->12<!--/fig--> field multiplications, three for each of the outputs' four points | <!--fig:sapling_ironwood_checks_digits-->1,020<!--/fig--> |
+| **Total** | | <!--fig:sapling_ironwood_total_digits-->2,823,983<!--/fig--> |
 
-At the 147-bit floor <!--guard:sapling_to_ironwood_larger_147:155c36-->the circuit is larger than
-the IronwoodJoinSplit<!--/guard-->, at <!--fig:sapling_ironwood_over_ijs_pct-->125<!--/fig-->% of
-its digits. At the 170-bit floor <!--guard:sapling_to_ironwood_smaller_170:3b0efc-->it is
-smaller<!--/guard-->, at <!--fig:sapling_ironwood_level3_over_ijs_pct-->89<!--/fig-->%: the
-IronwoodJoinSplit's two paths have 32 levels, every one hashed, and that floor's hash costs more.
+In digits <!--guard:sapling_to_ironwood_larger:f6f840-->the circuit is larger than the
+IronwoodJoinSplit<!--/guard-->, at <!--fig:sapling_ironwood_over_ijs_pct-->125<!--/fig-->% of its
+digits.
 
 An input has <!--fig:sapling_ironwood_input_mults-->7,481<!--/fig--> multiplications over Jubjub's
 base field, and <!--guard:sapling_input_variable_base_most:1e0153-->its two variable-base
@@ -272,11 +271,9 @@ The counts are first ones, and several rest on choices that are not final:
   counted from the model's BLAKE2s compression, which
   is <!--fig:sapling_ironwood_blake2s_digits-->16,096<!--/fig-->: a quarter-round is BLAKE2's G
   function without its two additions of message words. No circuit for it has been written.
-- **The leaf's hash** is charged as a message of the tree's hash: the commitment, the ephemeral key,
-  52 bytes, and the digest. That is <!--fig:ciphertext_leaf_blake3_calls-->three<!--/fig-->
-  compressions of BLAKE3 at the 147-bit floor,
-  and <!--fig:ciphertext_leaf_blake2b_calls-->two<!--/fig--> of BLAKE2b-384 at the 170-bit floor,
-  whose block is twice as long and whose digest is longer.
+- **The leaf's hash** is charged as a message of the tree's hash: the commitment, the ephemeral
+  key, 52 bytes, and the digest. That is <!--fig:ciphertext_leaf_blake3_calls-->three<!--/fig-->
+  compressions of BLAKE3.
 - **The path** is charged as the model's tree for a pool that takes no more notes.
 - **The hash to the twist** is a count by hand, as on the
   [SproutToIronwood statement's page](statement-sprout-recovery.md#what-the-model-charges).
