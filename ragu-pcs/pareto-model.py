@@ -1344,7 +1344,7 @@ LABEL = {
     Family.KISHU_FP64_CONVENTIONAL: "Kishu over 𝔽<sub>2<sup>64</sup> − 59</sub>, conventional hashes (draft)",
     Family.KISHU_FP64_POSEIDON: "Kishu over 𝔽<sub>2<sup>64</sup> − 59</sub>, Poseidon hashes (draft)",
     Family.FLOCK_AKITA_Q128: "Flock-Akita experiment over 𝔽<sub>2</sub> (Akita commitments over 𝔽<sub>2<sup>128</sup> − 2<sup>32</sup> + 22537</sub>)",
-    Family.HINOKI_PASTA: "Hinoki: BitZ with BEEP over Pasta 𝔽<sub>q<sub>ℙ</sub></sub> (prototype; its zero knowledge is experimental)",
+    Family.HINOKI_PASTA: "Hinoki: BitZ with BEEP over Pasta 𝔽<sub>q<sub>ℙ</sub></sub> (prototype)",
     Family.TANUKI: "Tanuki: Kishu's arithmetization over Hinoki's commitment (estimated)",
 }
 
@@ -6801,7 +6801,7 @@ HINOKI_EARLIER_PROVE_S = statistics.median(HINOKI_EARLIER["prove_ms"]) / 1000
 # Hinoki, measured at the revision that the configurations are of: the same circuit, the
 # IronwoodJoinSplit of two inputs and two outputs, with incomplete additions in its scalar
 # multiplications, a smaller binary relation, additions of whole words checked by equations,
-# and experimental masking for zero knowledge. One thread of an Apple M4 Max on mains, ten proofs after a warm-up at each of
+# and zero-knowledge masking. One thread of an Apple M4 Max on mains, ten proofs after a warm-up at each of
 # seven opening profiles (estimates/hinoki-variants.tsv, by scripts/hinoki-variants.sh). The
 # record is the profile with no masking at the benchmark's own rates; its stages are a traced
 # run's, the prover's and the verifier's. The benchmark does not print the binary relation's
@@ -7433,8 +7433,8 @@ TANUKI_ROUTE = KishuMulRoute.FINGERPRINT
 # are Hinoki's. It is priced from Hinoki's measured circuit at one profile with the masking and
 # without: what the masking does to each part that the two profiles' traces both time. A
 # masked proof's sum-checks over Pallas, its binary sum-check, and its opening but for BEEP
-# are one traced stage, so they have one ratio (`rest`). Hinoki's masking is experimental and
-# probably not optimized (the user), so these are likely upper estimates.
+# are one traced stage, so they have one ratio (`rest`). Further masking optimizations could
+# lower these estimates.
 def hinoki_masking():
     masked, plain = HINOKI_VARIANTS[HINOKI_MASKED], HINOKI_VARIANTS[HINOKI_UNMASKED]
     beep = lambda v: v["opening_BEEP_opening_ms"] - v["opening_BEEP_grinding_ms"]
@@ -8644,7 +8644,7 @@ def hinoki_point(r, prover):
         # A one-proof configuration's verifier is of the circuit that it carries.
         verify_by_app={"ironwood_joinsplit": verify},
         label=f"2^{r['padded_log']} witness bits in 2^{r['rows_log']} rows, rates 1/{2 ** r['rate_logs'][0]} and 1/{2 ** r['rate_logs'][1]}, later folds by {2 ** r['fold_log']}, {r['query_grinding_bits']}-bit grinding, BLAKE3 tree, measured, "
-        + ("experimental masking for zero knowledge" if r["masked"] else "no zero knowledge")
+        + ("zero-knowledge masking" if r["masked"] else "no zero knowledge")
         + prover,
     )
 
@@ -8733,7 +8733,7 @@ for _zk in (False, True):
                 estimated="tanuki",
                 label=f"2^{_padded_log} witness bits in 2^{HINOKI['rows_log']} rows, Pallas by fingerprint, estimated from Hinoki's measured rates and Kishu's counts, "
                 + (
-                    "zero knowledge by Hinoki's experimental masking"
+                    "using Hinoki's zero-knowledge masking"
                     if _zk
                     else "no zero knowledge"
                 ),
@@ -11954,7 +11954,7 @@ def define_figures():
     fig("hinoki_over_bitz_x", sig(hy["prove_ms"][0] / 1000 * RATE_PER_S / bitz_js[1], 2))
     guard(
         "bitz_probably_optimistic",
-        "Hinoki's measured time for the IronwoodJoinSplit with its experimental masking is over three times this model's time for BitZ in one proof with zero knowledge",
+        "Hinoki's measured time for the IronwoodJoinSplit with zero-knowledge masking is over three times this model's time for BitZ in one proof with zero knowledge",
         hy["prove_ms"][0] / 1000 * RATE_PER_S > 3 * bitz_js[1],
     )
     # The hybrid prover at the later revision.

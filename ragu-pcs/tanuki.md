@@ -8,8 +8,8 @@ codename, pending a decision of whether to merge these changes into Hinoki. It k
 commitment and opening and changes the checking field.
 
 Tanuki is priced here from parts that are measured or counted elsewhere, to see whether it is worth
-building. Like Hinoki it is one proof with no accumulation. For zero knowledge it would take
-Hinoki's masking, which is experimental; the estimates are without it but where they say otherwise.
+building. Like Hinoki it is one proof with no accumulation. The masked estimates use Hinoki's
+zero-knowledge masking. The end-to-end zero-knowledge analysis for that masking remains open.
 
 Its comparison is mainly with Hinoki. Both are hash-based and rest on no lattice assumption, and
 they make different trades. Hinoki proves Pallas arithmetic natively and keeps a relation over the

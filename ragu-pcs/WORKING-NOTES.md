@@ -8668,7 +8668,7 @@ then update everything at once, at the latest revision):
 
 1. The model's measured record, the verifier's stages, and the measured configurations, from
    the table: with zero knowledge the masked compact profiles whose product of time and size is
-   within 15% of the best, labelled as experimental masking; and two with no masking.
+   within 15% of the best, labelled as masked, and two with no masking.
 2. The census table and what is built on it. The prototype's circuit is now what the model
    called the design with Orchard's gadgets, so the two designs become one, with its gadgets'
    costs read from the new regions.

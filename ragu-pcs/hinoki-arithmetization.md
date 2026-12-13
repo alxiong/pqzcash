@@ -98,8 +98,7 @@ relation's share one opening of the commitment, by BEEP. [The shape of the
 grid](hinoki-measurements.md#the-openings-profiles) is a parameter of the opening, and the
 product trees are the largest stage of a proof.
 
-The prototype can also mask the proof for zero knowledge. That part is experimental, and this page
-does not describe it.
+Hinoki also implements zero-knowledge masking.
 
 ## Beside BitZ's paper and beside Kishu
 
