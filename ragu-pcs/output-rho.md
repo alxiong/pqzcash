@@ -28,15 +28,16 @@ iso-Pallas's equation, and $Z_{\mathsf{iso}} = -13$ is the nonsquare of the simp
    Its message is $\mathsf{poolid} \,||\, \mathsf{nf}^{\mathsf{old}}$, where $\mathsf{poolid}$ is
    the US-ASCII string $\texttt{“Sprout”}$, $\texttt{“Sapling”}$, or $\texttt{“Orchard”}$ padded to
    8 bytes with zero bytes, and the nullifier is 32 bytes, so a Sapling or Sprout nullifier is
-   hashed whole. The three statements share one domain separator for this use of the hash, which is
-   not yet chosen.
+   hashed whole. The three statements share one domain separator for this use of the hash,
+   $\texttt{“z.cash:ZIP-XXXX-rho”}$, where $\texttt{XXXX}$ is to be filled in with the relevant ZIP
+   number (four digits with leading zeros as necessary).
 2. Compute the simplified SWU map's two candidates on iso-Pallas, as the specification's
    $\mathsf{map\_to\_curve\_simple\_swu}$ does: $x_1$, and
    $x_2 = Z_{\mathsf{iso}} \cdot u^2 \cdot x_1$.
 3. Let $x$ be the candidate for which $g_{\mathsf{iso}}(x)$ is a nonsquare.
 4. Let $\text{ρ}'$ be the x-coordinate that the isogeny $\mathsf{iso\_map}$ gives for $x$.
 5. $\text{ρ}$ is $\text{ρ}'$, unless a case below is exceptional. Then $\text{ρ}$ is a constant,
-   $\text{ρ}^{\mathsf{exc}}$.
+   $\text{ρ}^{\mathsf{exc}}$, for the pool.
 
 The group hash takes the other candidate in step 3. The two candidates satisfy
 $g_{\mathsf{iso}}(x_2) = Z_{\mathsf{iso}}^3 \cdot u^6 \cdot g_{\mathsf{iso}}(x_1)$, and
@@ -59,14 +60,17 @@ $z^2 = Z_{\mathsf{iso}} \cdot g_{\mathsf{iso}}(x)$.
 
 The exceptional cases are $u = 0$, $g_{\mathsf{iso}}(x_1) = 0$, $Y(x) = 0$, and $\text{ρ}' = 0$. The
 last is one because $0$ is not a Pallas x-coordinate, and yet it is the nullifier of a note whose
-nullifier's point is the identity. $\text{ρ}^{\mathsf{exc}}$ is a nonzero x-coordinate of the twist
-that is fixed in advance, for example the hash's result on a fixed input. That input has to be one
-that no spend can give, such as one with a pool that is none of the three. Otherwise a nullifier
-would have the constant as its ordinary result. Substituting a constant follows
-$\mathsf{DiversifyHash^{Orchard}}$, which avoids the identity in the same way, in § 5.4.1.6 of the
-specification. An input that meets a case can be found only as a preimage of the hash to the field,
-so the constant does not help to find a collision. Fewer than a hundred values of $u$ lead to the
-constant, counting those that meet a case and those that give it as an ordinary result.
+nullifier's point is the identity. $\text{ρ}^{\mathsf{exc}}$ is the result of steps 1 to 4 on the
+message $\mathsf{poolid}$ alone, the 8 bytes with no nullifier after them. No spend gives that
+message, since a spend's is 40 bytes, so no nullifier has the constant as its ordinary result unless
+it collides with it. The three constants are fixed in advance, and each has to be checked not to
+meet an exceptional case itself.
+
+Substituting a constant follows $\mathsf{DiversifyHash^{Orchard}}$, which avoids the identity in the
+same way, in § 5.4.1.6 of the specification, with an empty message for its fallback. An input that
+meets a case can be found only as a preimage of the hash to the field, so the constant does not help
+to find a collision. Fewer than a hundred values of $u$ lead to a pool's constant, counting those
+that meet a case and those that give it as an ordinary result.
 
 ## What it gives
 
@@ -141,8 +145,6 @@ candidates and the isogeny's x-coordinate.
 
 ## What is not settled
 
-- **The domain separator** of the hash to the field, which the three statements share.
-- **The constant** $\text{ρ}^{\mathsf{exc}}$ for the exceptional cases.
 - **The gadget.** The simplified SWU map's candidates and the isogeny are also what
   $\mathsf{DiversifyHash^{Orchard}}$ needs in a circuit, with the other candidate taken. One gadget
   is to serve both.
