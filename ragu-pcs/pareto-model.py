@@ -2572,6 +2572,7 @@ class Op(enum.Enum):
     REDUCTION = "a reduction of a hash output"
     FIELD_MULT = "a multiplication over Pallas's base field"
     FROZEN_PATH = "a Merkle path in a frozen tree"
+    FROZEN_PATH_BARE = "a Merkle path in a frozen tree, from a leaf that is not hashed"
     LIVE_PATH = "a Merkle path in a tree that still grows"
     RANGE_VALUE = "a range check of a 64-bit value"
     RANGE_FIELD = "a range check of a field element's width"
@@ -2749,11 +2750,14 @@ def recovery_cap_levels(field, hp):
     return max(range(RECOVERY_TREE_HEIGHT + 1), key=lambda k: k * per_hash - gate_cap_selection(k))
 
 
-def recovery_path(field, hp):
+def recovery_path(field, hp, leaf_hashed=True):
     """The recovery circuit's Merkle path in the unit of `field`'s arithmetization: the leaf
-    and the levels below the cap, hashed, and the selection from the cap."""
+    and the levels below the cap, hashed, and the selection from the cap. Without
+    `leaf_hashed` the leaf is the path's first node as it stands, and only the levels are
+    hashed."""
     levels = recovery_cap_levels(field, hp)
-    hashed = (RECOVERY_PATH_HASHES - levels) * path_cost(field, hp) / PATH_HASHES
+    hashes = RECOVERY_PATH_HASHES - levels - (0 if leaf_hashed else 1)
+    hashed = hashes * path_cost(field, hp) / PATH_HASHES
     if field in KISHU_ARITHS:
         return hashed + kishu_cap_selection(levels, cap_limbs(hp))[0]
     return hashed + gate_cap_selection(levels)
@@ -3763,6 +3767,7 @@ def ops_kishu(part, route, hp):
     mult_digits, mult_piop = MULT_ROUTES[route]
     fixed = part.get(Op.FIXED_BASE, 0)
     frozen, live = part.get(Op.FROZEN_PATH, 0), part.get(Op.LIVE_PATH, 0)
+    bare = part.get(Op.FROZEN_PATH_BARE, 0)
     values, elements = part.get(Op.RANGE_VALUE, 0), part.get(Op.RANGE_FIELD, 0)
     cap = kishu_cap_levels(hp)
     digits = (
@@ -3770,6 +3775,7 @@ def ops_kishu(part, route, hp):
         + mults * mult_digits
         + fixed * sum(n * selection(w)[0] for w, n in widths.items())
         + (frozen * recovery_path(field, hp) if frozen else 0)
+        + (bare * recovery_path(field, hp, False) if bare else 0)
         + (live * ironwood_joinsplit_path(field, hp) if live else 0)
         + values * range_digits(field, IRONWOOD_VALUE_BITS)
         + elements * range_digits(field, BITS_PER_VALUE)
@@ -3779,10 +3785,12 @@ def ops_kishu(part, route, hp):
         (mults, mult_piop),
         *((fixed * n, selection(w)[1]) for w, n in widths.items()),
         (
-            frozen * (RECOVERY_PATH_HASHES - cap) + live * (IRONWOOD_JOINSPLIT_TREE_HEIGHT + 1),
+            frozen * (RECOVERY_PATH_HASHES - cap)
+            + bare * (RECOVERY_PATH_HASHES - 1 - cap)
+            + live * (IRONWOOD_JOINSPLIT_TREE_HEIGHT + 1),
             HASH_PIOPS[STUDY_HASH[hp]],
         ),
-        (frozen, kishu_cap_piop(cap, cap_limbs(hp))),
+        (frozen + bare, kishu_cap_piop(cap, cap_limbs(hp))),
         (values, range_check_piop(IRONWOOD_VALUE_BITS)),
         (elements, range_check_piop(BITS_PER_VALUE)),
     )
@@ -3803,11 +3811,13 @@ def ops_units(part, field, hp):
         # multiplication.
         selections, windows = 0, RECOVERY_ESTIMATE_WINDOWS
     frozen, live = part.get(Op.FROZEN_PATH, 0), part.get(Op.LIVE_PATH, 0)
+    bare = part.get(Op.FROZEN_PATH_BARE, 0)
     return (
         sum(part.get(op, 0) * units for op, units in OP_UNITS[logic_unit(field)].items())
         + ops_field_mults(part, windows, False) * recovery_mult(field)
         + selections
         + (frozen * recovery_path(field, hp) if frozen else 0)
+        + (bare * recovery_path(field, hp, False) if bare else 0)
         + (live * ironwood_joinsplit_path(field, hp) if live else 0)
         + part.get(Op.RANGE_VALUE, 0) * range_digits(field, IRONWOOD_VALUE_BITS)
         + part.get(Op.RANGE_FIELD, 0) * range_digits(field, BITS_PER_VALUE)
@@ -4022,13 +4032,15 @@ HASH_TO_TWIST_WIDE = {Op.POSEIDON_PALLAS: 2, Op.FIELD_MULT: HASH_TO_TWIST_MULTS}
 # the JoinSplit statement's conditions for an old note, which are all SHA-256: the paying key
 # from the spending key and the nullifier are a compression each, and the note commitment is
 # two, its message being 840 bits. Its path is in the Sprout pool's rehashed tree, charged as
-# the model's frozen tree. The inputs share no key. An output is the IronwoodJoinSplit's, with
+# the model's frozen tree without a hash of the leaf, which is the note commitment itself:
+# RECOVERY_TREE_HEIGHT levels for now (the user, 2026-12-13), though the Sprout tree's
+# commitments, not yet counted, might need fewer. The inputs share no key. An output is the IronwoodJoinSplit's, with
 # its rho by the hash to the twist. Balance is the IronwoodJoinSplit's, and the checks are a
 # dummy input's path and the outputs' points.
 SPROUT_TO_IRONWOOD_INPUTS, SPROUT_TO_IRONWOOD_OUTPUTS = 2, 2
 SPROUT_TO_IRONWOOD_PARTS = {
     "input": (SPROUT_TO_IRONWOOD_INPUTS, {Op.SHA256: 4}),
-    "input_path": (SPROUT_TO_IRONWOOD_INPUTS, {Op.FROZEN_PATH: 1}),
+    "input_path": (SPROUT_TO_IRONWOOD_INPUTS, {Op.FROZEN_PATH_BARE: 1}),
     "rho": (SPROUT_TO_IRONWOOD_OUTPUTS, HASH_TO_TWIST_WIDE),
     "output": (SPROUT_TO_IRONWOOD_OUTPUTS, IRONWOOD_JOINSPLIT_PARTS["output"][1]),
     "balance": (1, {Op.RANGE_VALUE: IRONWOOD_RANGED_VALUES}),
