@@ -21,8 +21,9 @@ Tanuki are performance models only. The prose may currently over-emphasize Kishu
 which will be fixed.
 
 The book is the primary document. The models, data and notes that it draws on live
-beside it in this repository. This repo will eventually include formal verification
-of the claims made about candidate designs.
+beside it in this repository. This repo will eventually include
+[formal verification](book/src/formal-verification.md) of the claims made about candidate
+designs.
 
 ## Documentation
 
