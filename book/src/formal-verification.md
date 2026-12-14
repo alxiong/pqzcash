@@ -9,3 +9,7 @@ No proof is written yet. Each chapter, as it is added, will state the property t
 the model and assumptions that the proof rests on, and the parameters and specification revision
 that it covers, and will keep claims about a scheme apart from claims about code that implements
 it.
+
+- [Formalizing the Hinoki Verifier and the Recovery
+  Circuit](formal-verification/hinoki-plan.md) is a rough plan for a Lean formalization of the
+  Hinoki verifier and of the IronwoodJoinSplit recovery circuit.
