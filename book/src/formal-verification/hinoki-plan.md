@@ -1,8 +1,9 @@
-# Formalizing the Hinoki Verifier and the Recovery Circuit
+# Formalizing the Hinoki Verifier, Recovery Circuits, and Ledger Security
 
-This chapter sketches a rough plan for a Lean 4 formalization of the Hinoki verifier and of the
-IronwoodJoinSplit recovery circuit, following the approach taken for
-[Ironwood](https://github.com/zcash/ironwood). It gives the target theorem and a phased checklist.
+This chapter sketches a rough plan for a Lean 4 formalization of the Hinoki verifier; the recovery
+circuits from each shielded pool; and the high-level ledger security properties: Multi-pool
+Balance Integrity, Spend Authority, and Spendability. It follows the approach taken for
+[Ironwood](https://github.com/zcash/ironwood), and gives the targets and a checklist.
 It is a rough plan to agree on before work starts, not a schedule.
 
 ## Sources
@@ -17,18 +18,40 @@ repository.
 | Recovery gadgets | [zcash/halo2#1019](https://github.com/zcash/halo2/pull/1019)    | `complete-addition-chip` |
 | Recovery circuit | [zcash/orchard#605](https://github.com/zcash/orchard/pull/605)  | `ironwood-recovery`      |
 
-## Target
+## Targets
 
-The target is one capstone theorem, in the style of Ironwood's knowledge-soundness contract: if
-`HinokiKey::verify` accepts under the key whose `key_digest` is pinned, then an extractor returns a
-witness that satisfies the IronwoodJoinSplit statement at the public inputs that the adversary
-chose, except with probability $\varepsilon$. The model is the classical random-oracle model with
-a query-bounded adversary. Unlike Ironwood's result for Halo 2, it needs no algebraic-group-model
-restriction, because a Hinoki proof contains no group elements.
+We intend to follow as closely as possible the [breaks as computed
+data](https://zcash.github.io/ironwood/formal-verification.html#breaks-as-computed-data) approach
+that worked well for the Ironwood formalization, adapted to the setting as necessary. We will
+prioritize the IronwoodJoinSplit statement but take into account potential cross-pool attacks.
+
+The targets for knowledge-soundness verification are capstone theorems, one for
+[each statement](../interim-pq-protocol/shielded.md#statements), in the style of Ironwood's
+knowledge-soundness reductions. That is, if `HinokiKey::verify` accepts under the key whose
+`key_digest` is pinned, then an extractor of the prover either returns a witness that satisfies the
+corresponding statement at the public inputs that the adversary chose, or exhibits an explicit
+collision, or a preimage hit for an image set of size that can be explicitly calculated, in the
+prover's queries. The latter can be bounded to occur with low probability in the ROM or QROM.
+Unlike Ironwood's result for Halo 2, it needs no algebraic-group-model restriction, because a
+Hinoki proof contains no group elements.
+
+The targets for high-level ledger security are capstones that reduce a break of Multi-pool
+Balance Integrity, Spend Authority, or Spendability to a break of knowledge soundness or a
+similar collision or preimage hit. These targets are dependent only on ROM/QROM assumptions
+in the case of attacks after the Sprout, Sapling, and Orchard pools were closed to note creation.
+Security against attacks prior to that point will also be dependent on Ironwood's proofs of
+Orchard and Ironwood ledger security in the AGM+ROM, with acknowledged gaps corresponding
+to gaps in that model, and the possibility of unmodelled prior attacks against Sprout and Sapling.
+The applicability of the AGM+ROM model in that case depends on no quantum computer or other
+discrete-logarithm-breaking attack having been available before the relevant pools' closures
+to new note creation. The extent of potential balance integrity violation is turnstile-bounded.
 
 ## Checklist
 
-### Phase 0: Scope and pins
+The dependencies run mostly in the order given, but there is plenty of work that can be done out
+of that order, or concurrently, where it makes sense.
+
+### Scope and pins
 
 - [ ] Pin a revision of each pull request in [Sources](#sources), and with them revisions of
   [ZIP 2005](https://zips.z.cash/zip-2005) and of the
@@ -40,11 +63,16 @@ restriction, because a Hinoki proof contains no group elements.
 - [ ] Declare the non-goals of a first version: the quantum random-oracle model, the prover,
   byte-level decoding, and consensus rules.
 
-### Phase 1: Foundations
+### Foundations
 
-- [ ] Add the dependencies, on the v4.30.0 toolchain: Mathlib, CompElliptic, Clean for the Halo 2
-  gadgets, and Ironwood's `Zcash` package for the specifications that Phase 3 reuses, or a copy of
-  them.
+- [ ] Draft pen-and-paper security arguments relating the statements to ledger security properties.
+  These can have documented gaps that we know we need to fill in. This will inform any design
+  changes that are needed to the statements in order to make their knowledge soundness
+  sufficient for their intended roles in the protocol.
+- [ ] Decide which Lean and Mathlib toolchain version to pin.
+- [ ] Add the dependencies on that toolchain: Mathlib, CompElliptic, Clean for the Halo 2 gadgets,
+  and Ironwood's `Zcash` package for the specifications that the Circuit track reuses, or a copy
+  of them.
 - [ ] Port the trust discipline: `assert_axioms` and `assert_computable`, a `TrustBoundary`
   census, the census scripts, and CI.
 - [ ] A fixtures workflow, as in Ironwood: CI regenerates every Rust-to-Lean fixture from the
@@ -54,8 +82,10 @@ restriction, because a Hinoki proof contains no group elements.
 - [ ] BLAKE3 modelled as independent random oracles, one for the transcript and grinding and one
   for each Merkle domain (leaf, node, and salted leaf); a Fiat–Shamir transcript with grinding;
   Merkle trees, with a collision returned as computed break data.
+- [ ] Supporting lemmas for the pen-and-paper proofs: any standalone arguments that it is easier
+  just to formalize immediately without blocking on the rest of the framework.
 
-### Phase 2: Verifier track (Hinoki)
+### Verifier track (Hinoki)
 
 - [ ] An executable Lean verifier that mirrors the five stages of `verify`.
 - [ ] Statement binding: before the first challenge, the Lean transcript absorbs the domain, the
@@ -70,8 +100,10 @@ restriction, because a Hinoki proof contains no group elements.
   - [ ] ring switching and trace packing;
   - [ ] the [BEEP](https://opencryptology.org/2026/2930) opening.
 
-    **BEEP is the deep end.** Its analysis dates from November 2026 and rests on proximity-gap
-    bounds. A first version should take the round errors of the paper's Theorem 4.6 as a named
+    **The formalization of BEEP's analysis is nontrivial.** Its pen-and-paper analysis dates
+    from November 2026 and rests on list decoding of the relevant code; for Reed–Solomon
+    codes this is formalized in Lean at [kz99/rs-ld-mca](https://github.com/kz99/rs-ld-mca).
+    A first version could take the round errors of the paper's Theorem 4.6 as a named
     hypothesis, and prove only the Merkle part.
 - [ ] Composition: round-by-round errors, then Fiat–Shamir, then one formula for $\varepsilon$.
 - [ ] The Johnson analysis: at each BEEP level, the agreement threshold, the positions outside it,
@@ -83,10 +115,12 @@ restriction, because a Hinoki proof contains no group elements.
   bits, and the field sizes) and proved to meet a stated security level.
 - [ ] Rust-to-Lean fingerprint fixtures on captured proofs, both honest and negative.
 
-### Phase 3: Circuit track (recovery)
+### Circuit track
 
-- [ ] A Lean specification of the IronwoodJoinSplit statement: keys derived from `sk`, note
-  commitments, nullifiers, membership, and balance.
+- [ ] A Lean specification of the [statements](../interim-pq-protocol/shielded.md#statements) and
+  their [vocabulary](https://zcash.github.io/ironwood/formal-verification/security-models.html):
+  key derivation, note commitments, nullifiers, membership, and what constitutes a break of an
+  intermediate security property (e.g. ZIP 2005 key binding).
 - [ ] Specifications of the primitives: BLAKE2b, BLAKE3, and $\mathsf{PRF^{expand}}$, reusing
   Ironwood's specifications of Sinsemilla and Pallas.
 - [ ] Gadget soundness: complete addition, scalar multiplication, Sinsemilla over complete
@@ -95,11 +129,12 @@ restriction, because a Hinoki proof contains no group elements.
   value of its binary slots, read least-significant bit first and below the modulus at full
   width, and every cell of a column marked with `require_binary_binding`, such as a delegated
   hash digest, is bound.
-- [ ] The top-level theorem: satisfied constraints imply the statement at the public inputs.
+- [ ] The top-level theorem for each circuit: satisfied constraints imply its statement at the
+  public inputs.
 - [ ] A layout fixture: the layout and the key digest, with the BEEP parameters that the digest
   covers, derived in Lean and checked against the Rust dump.
 
-### Phase 4: Compiler track (Hinoki)
+### Compiler track (Hinoki)
 
 - [ ] The compiler bridge: if Hinoki's compiled bit and limb relation is satisfied, then so are
   the Halo 2 constraint system and the binary circuit.
@@ -107,27 +142,55 @@ restriction, because a Hinoki proof contains no group elements.
     PLONKish Halo 2 circuits, not Hinoki's binary gates or `require_binary_binding`, so these need
     a model of their own.
 
-### Phase 5: Join
+### Ledger track
 
-- [ ] Join the verifier, compiler, and circuit tracks: an accepting proof yields, through the
-  extractor of Phase 2, a witness for Hinoki's compiled relation; the compiler bridge of Phase 4
-  makes it a satisfying assignment of the Halo 2 constraint system and the binary circuit; and the
-  top-level theorem of Phase 3 makes that the IronwoodJoinSplit statement, all at the same public
-  inputs.
+- [ ] Model Multi-pool Balance Integrity across Ironwood, Orchard, Sapling, Sprout
+  (non-blocking), and transparent. This needs to take into account cross-protocol attacks,
+  and the differing adversary model before and after each pool is closed to note creation.
+- [ ] Prove the [reduction
+  layer](https://zcash.github.io/ironwood/formal-verification/security-models.html) for Multi-pool
+  Balance Integrity: the high-level security property reduces to intermediate ones. This can be done
+  in parallel with work at other layers, and may inform changes to the intermediate properties.
+- [ ] Complete the modelling of Spend Authority and Spendability.
+- [ ] Prove the reduction layer for Spend Authority and Spendability.
+
+### Join
+
+- [ ] Join the Verifier, Compiler, and Circuit tracks:
+  - [ ] an accepting proof yields, through the extractor of the Verifier track, a witness
+    for Hinoki's compiled relation;
+  - [ ] the bridge from the Compiler track makes it a satisfying assignment of the Halo 2
+    constraint system and the binary circuit;
+  - [ ] for each circuit, the top-level theorems of the Circuit track reduce a break of
+    constraint satisfaction for a valid proof to a break of the proof system's cryptographic
+    assumptions.
 - [ ] An equivalent of Ironwood's `hencodes`: the condition that a satisfying assignment, read at
-  the public inputs, encodes the IronwoodJoinSplit statement, proved rather than assumed, as
-  Ironwood's semantic bridge now is, so that the chain ends at the statement and not at satisfied
-  constraints.
-- [ ] The capstone theorem and its `KnowledgeContract` instance.
+  the public inputs, encodes the relevant statement, so that the chain ends at the statement
+  and not at satisfied constraints. This corresponds to Ironwood's semantic bridge.
+- [ ] The capstone theorem for each statement, and its `KnowledgeContract` instance.
+- [ ] Prove the [probability
+  layer](https://zcash.github.io/ironwood/formal-verification/security-models.html) of the ledger
+  goals in terms of Hinoki's cryptographic assumptions, and (for amounts not exceeding the Orchard
+  turnstile bound at closure of its note creation) those of Halo 2 where applicable. Potential
+  inflation in Sprout and Sapling before their closures, and in the transparent pool because it is
+  idealized, remain gaps.
 
-### Phase 6: Compact zero knowledge
+### Compact zero knowledge
 
 Compact zero knowledge is open. The protocol writeup,
 [`writeups/PIOP.md`](https://github.com/zcash/halo2/blob/bitz-backend/writeups/PIOP.md),
 says that joint hiding of the full transcript under the compact BEEP mask remains to be proved.
 
-### Phase 7: Book chapters
+### Book chapters
 
+The book is to be kept up-to-date in parallel with other changes.
+
+- [ ] Reorganize the book sections to put the descriptions of the interim PQ transparent
+  and shielded protocols first. These descriptions do not replace ZIPs in specifying the
+  protocols, but will play a similar role to the `orchard` and `halo2` books in providing
+  detailed design motivation and rationale. This is followed by the formalization section,
+  then comparisons to other proving systems, future work proposed for deployment after
+  the interim protocols, and background material.
 - [ ] Chapters in this section of the book, after Ironwood's:
   - [ ] a guide to reading the proofs;
   - [ ] the knowledge contract, and what it does and does not claim;

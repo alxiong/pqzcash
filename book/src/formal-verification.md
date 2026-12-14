@@ -10,6 +10,7 @@ the model and assumptions that the proof rests on, and the parameters and specif
 that it covers, and will keep claims about a scheme apart from claims about code that implements
 it.
 
-- [Formalizing the Hinoki Verifier and the Recovery
-  Circuit](formal-verification/hinoki-plan.md) is a rough plan for a Lean formalization of the
-  Hinoki verifier and of the IronwoodJoinSplit recovery circuit.
+- [Formalizing the Hinoki Verifier, Recovery Circuits, and Ledger
+  Security](formal-verification/hinoki-plan.md) is a rough plan for a Lean formalization of the
+  Hinoki verifier; the recovery circuits from each shielded pool; and the high-level ledger security
+  properties: Multi-pool Balance Integrity, Spend Authority, and Spendability.
