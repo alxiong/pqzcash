@@ -22,8 +22,8 @@ plain docstrings scale.
    claim") so the docstring reads without chasing references. Assumed definitions say so up
    front: `Assumption: if the proof is accepted, there exist …`.
 2. **Define jargon on first use** (per module), or point at the book page that defines it.
-   Coined terms that always need this: *capstone, break data, terminal vs intermediate break,
-   knowledge contract, round-by-round error, compiler bridge, binary binding*.
+   Coined terms that always need this: *capstone, break data, knowledge contract,
+   round-by-round error, compiler bridge, binary binding*.
 3. **One caveat, not a paragraph.** A nuance needing three sentences becomes its own note — a
    `/-! ## … -/` section comment or a `--` note above the declaration — and the docstring points
    at it in one clause.
