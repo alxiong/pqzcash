@@ -11,6 +11,6 @@ that it covers, and will keep claims about a scheme apart from claims about code
 it.
 
 - [Formalizing the Hinoki Verifier, Recovery Circuits, and Ledger
-  Security](formal-verification/hinoki-plan.md) is a rough plan for a Lean formalization of the
-  Hinoki verifier; the recovery circuits from each shielded pool; and the high-level ledger security
-  properties: Multi-pool Balance Integrity, Spend Authority, and Spendability.
+  Security](formal-verification/verification-plan.md) is a rough plan for a Lean formalization of
+  the Hinoki verifier; the recovery circuits from each shielded pool; and the high-level ledger
+  security properties: Multi-pool Balance Integrity, Spend Authority, and Spendability.

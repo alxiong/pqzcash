@@ -58,4 +58,4 @@
     - [Hardware Wallets](zoodles/spend-authorization/hardware-wallets.md)
   - [Soundness under Recursion](zoodles/recursion-soundness.md) <!-- todo -->
 - [Formal Verification](formal-verification.md) <!-- todo -->
-  - [Formalizing the Hinoki Verifier, Recovery Circuits, and Ledger Security](formal-verification/hinoki-plan.md)
+  - [Formalizing the Hinoki Verifier, Recovery Circuits, and Ledger Security](formal-verification/verification-plan.md)
